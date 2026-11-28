@@ -39,7 +39,7 @@ async function signIn(username: string) {
 
 async function devSignIn(key: 'student' | 'caretaker' | 'clerk') {
   fireEvent.change(await screen.findByLabelText('Testnutzer'), { target: { value: key } })
-  fireEvent.click(screen.getByRole('button', { name: 'Dev-Login' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Entwickler Login' }))
 }
 
 function mount(path = '/') {
@@ -111,7 +111,7 @@ function expectHtwgLegalLinks() {
 
 it('shows HTWG legal links at the bottom of every view', async () => {
   const router = mount('/login')
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expectHtwgLegalLinks()
 
   await devSignIn('clerk')
@@ -354,7 +354,7 @@ it('redirects the student index to the dashboard and highlights Start', async ()
 
 it('returns to the student index after sign-in and opens the dashboard', async () => {
   const router = mount('/student')
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(router.state.location.pathname).toBe('/login')
   expect(new URLSearchParams(router.state.location.search).get('returnTo')).toBe('/student')
   await devSignIn('student')
@@ -458,7 +458,7 @@ it('starts at the home page after logout and a different dev login', async () =>
   const router = mount('/residences')
   await screen.findByText('Sonne')
   fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }))
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(router.state.location.pathname).toBe('/login')
   expect(new URLSearchParams(router.state.location.search).get('returnTo')).toBeNull()
 
