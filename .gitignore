@@ -7,3 +7,4 @@
 /devdata/db/*
 !/devdata/db/.gitkeep
 /infrastructure/develop-vm.env
+/infrastructure/.env
