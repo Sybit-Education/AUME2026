@@ -296,7 +296,7 @@ it('returns to login when the student inspection dashboard request reports an ex
   studentInspectionFailure = 401
   const router = mount()
 
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(router.state.location.pathname).toBe('/login')
   expect(new URLSearchParams(router.state.location.search).get('returnTo')).toBe('/')
   expect(screen.queryByRole('region', { name: 'Nächste Kontrolle' })).toBeNull()
@@ -307,7 +307,7 @@ it('returns to login when token renewal fails during the student inspection dash
   studentInspectionFailure = new UiError('errors.sessionExpired')
   const router = mount()
 
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(router.state.location.pathname).toBe('/login')
   expect(new URLSearchParams(router.state.location.search).get('returnTo')).toBe('/')
   expect(screen.queryByRole('alert')).toBeNull()
@@ -342,7 +342,7 @@ it('shows the English inspection heading on direct access as a student', async (
 
 it('returns to the control details after signing in and shows the empty state', async () => {
   const router = mount('/student/inspection/appointment')
-  const loginButton = await screen.findByRole('button', { name: 'Dev-Login' })
+  const loginButton = await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(vi.mocked(api).mock.calls.every(([path]) => path === '/api/me')).toBe(true)
   fireEvent.click(loginButton)
 
@@ -375,7 +375,7 @@ it('returns to login when the detail request reports an expired session', async 
   studentInspectionFailure = 401
   const router = mount('/student/inspection/appointment')
 
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(router.state.location.pathname).toBe('/login')
   expect(new URLSearchParams(router.state.location.search).get('returnTo')).toBe('/student/inspection/appointment')
 })

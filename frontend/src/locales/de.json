@@ -14,8 +14,8 @@
     "password": "Passwort",
     "accountLogin": "Mit Seezeit-Konto anmelden",
     "devUser": "Testnutzer",
-    "devLogin": "Dev-Login",
-    "devLoginHint": "Dieser Dev-Login ist nur im Dev-Modus verfügbar.",
+    "devLogin": "Entwickler Login",
+    "devLoginHint": "Dieser Login ist nur im Entwicklermodus verfügbar.",
     "login": "Anmelden",
     "logout": "Abmelden",
     "retry": "Erneut versuchen"

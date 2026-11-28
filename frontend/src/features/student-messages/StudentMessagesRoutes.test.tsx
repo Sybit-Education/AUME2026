@@ -120,9 +120,9 @@ it('links to messages above My Flat, keeps More active and provides a back link'
 it('returns to the requested page after login without making a request while signed out', async () => {
   account = null
   const router = mount(`${route}?page=1`)
-  await screen.findByRole('button', { name: 'Dev-Login' })
+  await screen.findByRole('button', { name: 'Entwickler Login' })
   expect(vi.mocked(api).mock.calls.every(([path]) => path === '/api/me')).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: 'Dev-Login' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Entwickler Login' }))
   await screen.findByRole('heading', { name: 'Nachrichten', level: 1 })
   expect(router.state.location.search).toBe('?page=1')
 })

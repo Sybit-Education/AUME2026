@@ -60,13 +60,13 @@ it('signs in with the account name and password', async () => {
 it('shows the dev login under the account form only in dev mode', async () => {
   mount()
   const account = (await screen.findByRole('button', { name: 'Mit Seezeit-Konto anmelden' })).closest('section')!
-  const devButton = screen.getByRole('button', { name: 'Dev-Login' })
+  const devButton = screen.getByRole('button', { name: 'Entwickler Login' })
   const dev = devButton.closest('section')!
   expect(dev).not.toBe(account)
   expect(account.compareDocumentPosition(dev) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(devButton.className).toBe(account.querySelector('button')!.className)
   expect(devButton.querySelector('svg')).not.toBeNull()
-  const hint = screen.getByText('Dieser Dev-Login ist nur im Dev-Modus verfügbar.')
+  const hint = screen.getByText('Dieser Login ist nur im Entwicklermodus verfügbar.')
   expect(hint.classList.contains('login-dev-hint')).toBe(true)
   expect(dev.contains(hint)).toBe(true)
   fireEvent.change(screen.getByLabelText('Testnutzer'), { target: { value: 'clerk' } })
@@ -81,8 +81,8 @@ it('hides the dev login outside dev mode', async () => {
   await refreshSession()
   mount()
   await screen.findByRole('button', { name: 'Mit Seezeit-Konto anmelden' })
-  expect(screen.queryByRole('button', { name: 'Dev-Login' })).toBeNull()
-  expect(screen.queryByText('Dieser Dev-Login ist nur im Dev-Modus verfügbar.')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Entwickler Login' })).toBeNull()
+  expect(screen.queryByText('Dieser Login ist nur im Entwicklermodus verfügbar.')).toBeNull()
 })
 
 it('shows the account button in the selected language', async () => {
