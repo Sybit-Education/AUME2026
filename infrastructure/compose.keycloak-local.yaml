@@ -1,0 +1,7 @@
+# Nur zusammen mit compose.prod.yaml und compose.localbuild.yaml.
+# Die Develop-Datei hat keinen Keycloak-Dienst, deshalb liegt der Host-Port nicht in compose.localbuild.yaml.
+
+services:
+  keycloak:
+    ports:
+      - "8081:8080"

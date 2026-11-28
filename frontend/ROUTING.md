@@ -185,7 +185,7 @@ Neue Schreibabläufe können React-Router-Actions verwenden. Actions müssen **s
 
 Beim Sprachwechsel revalidiert `AppLayout` die aktuellen Routen. Lokalisierte Loader-Daten werden dadurch neu geladen, ohne erneut anzumelden. Datenabfragen in eigenen Komponenten oder zusätzliche Caches müssen diesen Wechsel ebenfalls berücksichtigen. Neue Texte in beiden Sprachdateien pflegen.
 
-Direkte Seitenaufrufe und Browser-Refresh funktionieren im Vite-Dev-Server und im Docker-Frontend: Die vorhandene Nginx-Konfiguration liefert für Seitenpfade `index.html`, während `/api/` an das Backend geht. Bei anderem Hosting denselben SPA-Fallback und die API-Weiterleitung einrichten. Frontend-Seitenpfade werden nicht im Spring-Backend registriert. Der gefundene beziehungsweise nicht gefundene Seiteninhalt wird clientseitig angezeigt; der statische Webserver liefert beim SPA-Fallback HTTP 200.
+Direkte Seitenaufrufe und Browser-Refresh funktionieren im Vite-Dev-Server und im Docker-Frontend: Die Caddy-Konfiguration liefert für Seitenpfade `index.html`, während `/api/` an das Backend geht. Bei anderem Hosting denselben SPA-Fallback und die API-Weiterleitung einrichten. Frontend-Seitenpfade werden nicht im Spring-Backend registriert. Der gefundene beziehungsweise nicht gefundene Seiteninhalt wird clientseitig angezeigt; der statische Webserver liefert beim SPA-Fallback HTTP 200.
 
 ## Tests
 
