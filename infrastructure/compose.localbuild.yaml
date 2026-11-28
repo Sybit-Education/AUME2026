@@ -4,8 +4,9 @@
 #
 #   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml --profile localbuild up --build --remove-orphans
 #
-# SEEZEIT_HTTP_PORT bleibt 80, damit die Keycloak-Origins aus dem Realm gelten.
+# Caddy ist der Webserver. SEEZEIT_HTTP_PORT bleibt 80, damit die Keycloak-Origins aus dem Realm gelten.
 # Rootless braucht einen freien Port darüber, zum Beispiel SEEZEIT_HTTP_PORT=8090.
+# Port 443 wird hier nicht veröffentlicht. Keycloak bleibt auf Port 8081.
 
 services:
   frontend:
@@ -15,6 +16,10 @@ services:
       context: ../frontend
     ports: !override
       - "${SEEZEIT_HTTP_PORT:-80}:80"
+
+  keycloak:
+    ports:
+      - "8081:8080"
 
   backend:
     profiles: ["localbuild"]
