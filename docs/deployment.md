@@ -95,7 +95,7 @@ Der Prozess bleibt im Vordergrund. Beim Beenden der Shell hält Compose die Cont
 
 `SEEZEIT_HTTP_PORT` gilt nur für diesen Build und steht sonst auf 80. Eine Herkunft, die das Realm nicht erlaubt, lehnt Keycloak beim Token-Aufruf ab, und das Formular meldet, das Backend sei nicht erreichbar.
 
-`podman compose` mit denselben Argumenten ist die Alternative, wenn Podman ausdrücklich verlangt ist oder Docker nicht nutzbar ist, weil es nicht installiert ist oder der Benutzer nicht in der Gruppe `docker` ist. Rootless kann Port 80 nicht binden; dann `SEEZEIT_HTTP_PORT=8090` davorsetzen. Das Realm erlaubt dafür `http://localhost:8090` und `http://127.0.0.1:8090`.
+`podman compose` mit demselben Befehl ist die Alternative, wenn Podman ausdrücklich verlangt ist oder Docker nicht nutzbar ist, weil es nicht installiert ist oder der Benutzer nicht in der Gruppe `docker` ist. Rootless kann Port 80 nicht binden; dann `SEEZEIT_HTTP_PORT=8090` davorsetzen. Alternativ steht `SEEZEIT_HTTP_PORT=8090` in `infrastructure/.env`. Die Datei wird nicht eingecheckt. Das Realm erlaubt `http://localhost:8090` und `http://127.0.0.1:8090`.
 
 ## Staging und Produktion
 
