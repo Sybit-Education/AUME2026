@@ -2,11 +2,12 @@
 # Die Dateien compose.develop.yaml und compose.prod.yaml bleiben der VM-Start.
 # Ohne --profile localbuild starten Frontend und Backend nicht.
 #
-#   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml --profile localbuild up --build --remove-orphans
+#   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml -f infrastructure/compose.keycloak-local.yaml --profile localbuild up --build --remove-orphans
 #
 # Caddy ist der Webserver. SEEZEIT_HTTP_PORT bleibt 80, damit die Keycloak-Origins aus dem Realm gelten.
 # Rootless braucht einen freien Port darüber, zum Beispiel SEEZEIT_HTTP_PORT=8090.
-# Port 443 wird hier nicht veröffentlicht. Keycloak bleibt auf Port 8081.
+# Port 443 wird hier nicht veröffentlicht. Keycloak auf Port 8081 steht in compose.keycloak-local.yaml,
+# weil die Develop-Datei keinen Keycloak-Dienst hat.
 
 services:
   frontend:
@@ -16,10 +17,6 @@ services:
       context: ../frontend
     ports: !override
       - "${SEEZEIT_HTTP_PORT:-80}:80"
-
-  keycloak:
-    ports:
-      - "8081:8080"
 
   backend:
     profiles: ["localbuild"]

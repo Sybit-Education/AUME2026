@@ -88,8 +88,11 @@ docker compose \
 docker compose \
   -f infrastructure/compose.prod.yaml \
   -f infrastructure/compose.localbuild.yaml \
+  -f infrastructure/compose.keycloak-local.yaml \
   --profile localbuild up --build --remove-orphans
 ```
+
+[`infrastructure/compose.keycloak-local.yaml`](../infrastructure/compose.keycloak-local.yaml) veröffentlicht Keycloak auf Port 8081. Die Develop-Datei hat diesen Dienst nicht, deshalb gilt die Datei nur für diesen Befehl.
 
 Der Prozess bleibt im Vordergrund. Beim Beenden der Shell hält Compose die Container an. `--remove-orphans` entfernt Container, die in den Compose-Dateien nicht mehr vorkommen.
 
