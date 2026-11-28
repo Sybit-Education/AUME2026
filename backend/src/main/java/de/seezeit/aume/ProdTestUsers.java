@@ -17,7 +17,7 @@ import de.seezeit.aume.user.StudentEntity;
 import de.seezeit.aume.user.UserEntity;
 import de.seezeit.aume.user.UserRepository;
 
-/** The four accounts that can sign in through Keycloak. No sample residences or inspections. */
+/** The four Keycloak accounts, plus the five public residences. No sample flats or inspections. */
 @Component
 @Profile("prod")
 @Order(1)
@@ -44,8 +44,8 @@ public class ProdTestUsers implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        var residence = residences.findFirstByName("Seezeit")
-            .orElseGet(() -> residences.save(new ResidenceEntity("Seezeit")));
+        ResidenceMasterData.ensure(residences);
+        var residence = residences.findFirstByName("Sonnenbühl West I").orElseThrow();
         user("student", "Studierende", "STUDENT", residence);
         user("clerk", "Sachbearbeitung", "CLERK", residence);
         user("caretaker", "Objektbetreuung", "CARETAKER", residence);

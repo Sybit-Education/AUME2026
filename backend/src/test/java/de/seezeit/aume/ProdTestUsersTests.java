@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.seezeit.aume.auth.DevAuthController;
+import de.seezeit.aume.residence.ResidenceRepository;
 import de.seezeit.aume.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 class ProdTestUsersTests {
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository users;
+    @Autowired private ResidenceRepository residences;
     @Autowired private ApplicationContext context;
 
     @Test
@@ -33,6 +35,10 @@ class ProdTestUsersTests {
         assertThat(context.getBeansOfType(SampleData.class)).isEmpty();
         assertThat(context.getBeansOfType(DevAuthController.class)).isEmpty();
         assertThat(users.count()).isEqualTo(4);
+        assertThat(residences.findAll()).extracting(residence -> residence.getName())
+            .containsExactlyInAnyOrderElementsOf(ResidenceMasterData.NAMES);
+        assertThat(users.findAll()).allSatisfy(user ->
+            assertThat(user.getResidence().getName()).isEqualTo("Sonnenbühl West I"));
         assertThat(users.findByUserKey("caretaker2").orElseThrow().getIdentitySubject())
             .isEqualTo("00000000-0000-4000-8000-000000000004");
         mvc.perform(get("/api/auth/config")).andExpect(status().isOk())

@@ -153,7 +153,7 @@ class ApplicationTests {
         securityData.run();
         sampleData.run();
         assertThat(users.count()).isEqualTo(6);
-        assertThat(residences.count()).isEqualTo(3);
+        assertThat(residences.count()).isEqualTo(7);
         assertThat(flats.count()).isEqualTo(9);
         assertThat(staffAssignments.count()).isEqualTo(8);
         assertThat(roles.count()).isEqualTo(3);

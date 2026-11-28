@@ -139,7 +139,7 @@ Keycloak gilt außerhalb von `dev`. Das Profil `dev` schaltet die Fachdaten und 
 
 Der Keycloak-Client muss öffentlich sein und Direct Access Grants erlauben. Ein Audience-Mapper muss `seezeit-api` in die Access-Token aufnehmen. Der Issuer samt Discovery- und JWKS-Endpunkten muss vom Backend erreichbar sein. Signatur, Issuer, Audience und Gültigkeitszeit werden geprüft. Weitere Details zur Rückkehr auf die angeforderte Seite stehen in der [Routing-Anleitung](frontend/ROUTING.md#anmeldung-und-rückkehr-zur-angeforderten-seite).
 
-Ein verifiziertes Token wird über `(identity_issuer, identity_subject)` einem bereits angelegten Anwendungsnutzer zugeordnet. Diese Zuordnung und die Rollen müssen durch einen vertrauenswürdigen Provisionierungsprozess gesetzt werden; unbekannte Identitäten erhalten keinen Zugriff. Token-Rollen werden nicht als Anwendungsberechtigungen übernommen. Im Profil `dev` verknüpft `SampleData` die vier Mock-Nutzer. Im Profil `prod` legt `ProdTestUsers` nur diese vier Nutzer an. ADR-0006 bleibt ein Vorschlag.
+Ein verifiziertes Token wird über `(identity_issuer, identity_subject)` einem bereits angelegten Anwendungsnutzer zugeordnet. Diese Zuordnung und die Rollen müssen durch einen vertrauenswürdigen Provisionierungsprozess gesetzt werden; unbekannte Identitäten erhalten keinen Zugriff. Token-Rollen werden nicht als Anwendungsberechtigungen übernommen. Im Profil `dev` verknüpft `SampleData` die vier Mock-Nutzer. Im Profil `prod` legt `ProdTestUsers` diese vier Nutzer und die fünf öffentlichen Wohnanlagen an, ohne Sample-WGs. ADR-0006 bleibt ein Vorschlag.
 
 Der lokale Start ohne Zusatzsetup steht in der [README](README.md#anmeldung-und-testdaten). Die Deployments stehen in [docs/deployment.md](docs/deployment.md).
 
