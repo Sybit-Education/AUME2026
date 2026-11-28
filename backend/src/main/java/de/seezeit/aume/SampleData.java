@@ -53,6 +53,7 @@ public class SampleData implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        ResidenceMasterData.ensure(residences);
         var sonne = residence("Sonnenbühl West I");
         var petershausen = residence("Petershausen");
         var egg = residence("Egg");
