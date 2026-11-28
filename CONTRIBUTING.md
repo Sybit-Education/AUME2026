@@ -296,7 +296,7 @@ Der Ordner `infrastructure/` bündelt den späteren Betrieb des Gesamtsystems. D
 
 Architekturänderungen, die keine Feature-Slices sind, sollen nach Möglichkeit einen Weg für die Entwicklung lassen, der ohne Zusatzsetup auskommt. Der Mock-Login ohne Keycloak ist dafür ein Beispiel, ebenso der Ordner `devdata` für Datei-Uploads und die H2-Datei.
 
-- [`infrastructure/compose.develop.yaml`](infrastructure/compose.develop.yaml) ist das Develop-Deployment ohne Keycloak und ohne PostgreSQL. [`infrastructure/compose.prod.yaml`](infrastructure/compose.prod.yaml) ist der Stack für Staging und Produktion.
+- [`infrastructure/compose.develop.yaml`](infrastructure/compose.develop.yaml) ist das Develop-Deployment ohne Keycloak und ohne PostgreSQL. [`infrastructure/compose.prod.yaml`](infrastructure/compose.prod.yaml) ist der Stack für Staging und Produktion. [`infrastructure/compose.localbuild.yaml`](infrastructure/compose.localbuild.yaml) baut dieselben Images lokal und gilt nur mit `--profile localbuild`.
 - `.env.example` ist die Vorlage für lokale Umgebungsvariablen. Echte Werte kommen in eine `.env`, die nicht eingecheckt wird.
 - Die Dockerfiles liegen in `frontend/` und `backend/`. Jedes Image wird aus seinem eigenen Projekt gebaut.
 

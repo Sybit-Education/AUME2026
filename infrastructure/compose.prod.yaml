@@ -61,7 +61,8 @@ services:
       - "8081:8080"
     restart: unless-stopped
     volumes:
-      - ./keycloak/seezeit-realm.json:/opt/keycloak/data/import/seezeit-realm.json:ro
+      # :z setzt das SELinux-Label für Podman. Docker ignoriert die Option.
+      - ./keycloak/seezeit-realm.json:/opt/keycloak/data/import/seezeit-realm.json:ro,z
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${KC_BOOTSTRAP_ADMIN_PASSWORD:-vLeie&9!02}"

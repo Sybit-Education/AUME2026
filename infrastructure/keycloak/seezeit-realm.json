@@ -100,15 +100,19 @@
       "directAccessGrantsEnabled": true,
       "redirectUris": [
         "http://localhost/login*",
-        "http://localhost:5173/login*"
+        "http://localhost:5173/login*",
+        "http://localhost:8090/login*",
+        "http://127.0.0.1:8090/login*"
       ],
       "webOrigins": [
         "http://localhost",
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "http://localhost:8090",
+        "http://127.0.0.1:8090"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost##http://localhost:5173"
+        "post.logout.redirect.uris": "http://localhost##http://localhost:5173##http://localhost:8090##http://127.0.0.1:8090"
       },
       "protocolMappers": [
         {
