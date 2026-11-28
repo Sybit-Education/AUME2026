@@ -6,10 +6,16 @@ services:
     pull_policy: always
     ports:
       - "80:80"
+      - "443:443"
     restart: unless-stopped
     depends_on:
       backend:
         condition: service_started
+      keycloak:
+        condition: service_healthy
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
     labels:
       - com.centurylinklabs.watchtower.enable=true
 
@@ -57,8 +63,6 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
-    ports:
-      - "8081:8080"
     restart: unless-stopped
     volumes:
       # :z setzt das SELinux-Label für Podman. Docker ignoriert die Option.
@@ -68,6 +72,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${KC_BOOTSTRAP_ADMIN_PASSWORD:-vLeie&9!02}"
       KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8081}
       KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; cat <&3 | grep -q UP"]
@@ -90,3 +95,5 @@ services:
 volumes:
   postgres-data:
   uploads:
+  caddy-data:
+  caddy-config:
