@@ -1,0 +1,37 @@
+.plan-row .sw {
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.plan-toolbar {
+  margin-top: 10px;
+  margin-bottom: 14px;
+}
+
+.plan-week {
+  margin: 0 8px;
+  font-size: 13px;
+}
+
+.plan-suggestions {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 11px;
+}
+
+.plan-area {
+  margin-bottom: 3px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.plan-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plan-chips .btn[aria-pressed="true"] {
+  background: var(--t);
+  color: #fff;
+}

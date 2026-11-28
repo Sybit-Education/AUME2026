@@ -68,15 +68,35 @@
 
 /* Vorgeschichte der WG (US-51) */
 .ins-previous > summary {
-  display:flex;
-  align-items:baseline;
-  gap:10px;
-  flex-wrap:wrap;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  column-gap:10px;
   cursor:pointer;
-  list-style-position:inside;
+  list-style:none;
 }
-.ins-previous > summary h3 {
-  display:inline;
+.ins-previous > summary::-webkit-details-marker {
+  display:none;
+}
+/* Pfeil ganz rechts wie bei den Kriterien: zeigt nach unten zum Aufklappen, nach oben zum Zuklappen */
+.ins-previous > summary::after {
+  content:"›";
+  grid-column:2;
+  grid-row:1;
+  color:var(--mut);
+  font-size:20px;
+  line-height:1;
+  transform:rotate(90deg);
+}
+.ins-previous[open] > summary::after {
+  transform:rotate(-90deg);
+}
+/* Hinweis ohne frühere Kontrollen unter der Überschrift, nicht daneben */
+.ins-previous > summary .ins-previous-sub {
+  grid-column:1;
+}
+.ins-previous .ins-previous-ok {
+  border-color:#bcd6d6;
 }
 .ins-previous-list {
   margin:4px 0 0;
@@ -138,6 +158,36 @@
   box-shadow:0 8px 24px rgba(20,50,55,.16);
   padding:12px;
 }
+.ins-pop-opts {
+  display:grid;
+  gap:2px;
+}
+.ins-pop-opt {
+  border:0;
+  background:none;
+  color:var(--ink);
+  font:inherit;
+  font-size:14px;
+  text-align:left;
+  padding:8px 10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.ins-pop-opt:hover {
+  background:var(--tl);
+}
+.ins-pop-opt.on {
+  background:var(--tl);
+  color:var(--td);
+  font-weight:700;
+}
+.ins-pop-opt.on::after {
+  content:"✓";
+  float:right;
+}
+.ins-pop-opt:focus-visible {
+  outline:2px solid #9fd0d1;
+}
 .ins-active {
   display:flex;
   flex-wrap:wrap;
@@ -191,4 +241,153 @@
   border:0;
   opacity:0;
   pointer-events:none;
+}
+.ins-period {
+  white-space:nowrap;
+}
+.ins-section {
+  position:relative;
+  margin-top:16px;
+}
+.ins-section > h3 {
+  margin-bottom:8px;
+}
+/* Höchstens etwa fünf Zeilen sichtbar, weitere durch Scrollen in der Tabelle; die Kopfzeile bleibt stehen. */
+.ins-scroll {
+  max-height:340px;
+  overflow-y:auto;
+}
+.ins-scroll thead th {
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#f3f8f8;
+}
+/*
+ * Feste Spaltenbreiten (über <colgroup>), damit die Tabelle beim Filtern nicht springt. Unter der Mindestbreite
+ * scrollt der Rahmen seitlich; lange Werte brechen innerhalb ihrer Spalte um.
+ */
+.ins-fixed {
+  table-layout:fixed;
+  min-width:760px;
+}
+.ins-fixed td {
+  overflow-wrap:anywhere;
+}
+.ins-fixed th {
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+/* Erfasster Mangel im aufgeklappten Kriterium, unter der Beschreibung */
+.ins-defect {
+  margin:8px 0 4px;
+}
+
+/* Fotos zum Mangel (US-35) */
+.ins-photos {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  margin:8px 0 2px;
+}
+.ins-photo {
+  position:relative;
+  margin:0;
+  display:grid;
+  gap:4px;
+  justify-items:start;
+}
+/* Mülleimer oben rechts im Bild; beim Darüberfahren rot */
+.ins-photo-remove {
+  position:absolute;
+  top:5px;
+  right:5px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:26px;
+  height:26px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:rgba(255,255,255,.92);
+  color:#4d6268;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);
+  cursor:pointer;
+}
+.ins-photo-remove svg {
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.ins-photo-remove:hover:not(:disabled),
+.ins-photo-remove:focus-visible {
+  background:var(--bad);
+  color:#fff;
+}
+.ins-photo-remove:disabled {
+  opacity:.5;
+  cursor:default;
+}
+.ins-photo-open {
+  border:0;
+  padding:0;
+  background:none;
+  cursor:zoom-in;
+}
+.ins-photo-open:disabled {
+  cursor:default;
+}
+.ins-photo-empty {
+  display:grid;
+  place-items:center;
+  font-size:11px;
+  color:var(--mut);
+  background:#f3f7f7;
+  text-align:center;
+  padding:4px;
+}
+.ins-photo-preview {
+  justify-self:start;
+  margin-top:6px;
+}
+.mdl .fld > .ins-photo-add {
+  justify-self:start;
+}
+/* „Foto hinzufügen“ als Plus-Kachel in Größe eines Vorschaubilds */
+.ins-photo-add {
+  display:grid;
+  place-items:center;
+  width:110px;
+  height:80px;
+  border:1.5px dashed var(--t);
+  border-radius:8px;
+  background:#f0fafa;
+  color:var(--td);
+  cursor:pointer;
+}
+.ins-photo-add svg {
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.2;
+  stroke-linecap:round;
+}
+.ins-photo-add:hover:not(.disabled),
+.ins-photo-add:focus-within {
+  background:#e0f2f2;
+}
+.ins-photo-add.disabled {
+  opacity:.5;
+  cursor:default;
+}
+/* Mangel löschen: rot und ganz rechts */
+.ins-defect .ins-defect-delete {
+  margin-left:auto;
+}
+.ins-defect .ins-defect-delete:hover:not(:disabled) {
+  background:var(--bad);
+  color:#fff;
 }

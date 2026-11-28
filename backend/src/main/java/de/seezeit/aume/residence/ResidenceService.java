@@ -46,17 +46,22 @@ public class ResidenceService {
 
     /**
      * Die Sachbearbeitung sieht die ihr zugeordneten Wohnanlagen ({@link StaffKind#CLERK}) mit WGs und
-     * Zuständigkeit, gebündelt für die ganze Seite geladen. Alle anderen Sichten behalten das bisherige
-     * Verhalten: ihre Anlage aus dem Nutzerprofil, nur ID und Name.
+     * Zuständigkeit, gebündelt für die ganze Seite geladen. Die Objektbetreuung sieht die Anlagen, die sie
+     * betreut oder vertritt (US-03), nur ID und Name. Alle anderen Sichten behalten das bisherige Verhalten:
+     * ihre Anlage aus dem Nutzerprofil.
      */
     public Page<?> list(String userKey, Pageable pageable) {
         var user = users.requireUser(userKey);
+        var sorted = pageable.getSort().isSorted() ? pageable
+            : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("name", "id"));
+        if (user instanceof CaretakerEntity) {
+            return residences.findAssignedByKinds(user.getId(), StaffKind.CARETAKING, sorted)
+                .map(residence -> new ResidenceSummary(residence.getId(), residence.getName()));
+        }
         if (!(user instanceof ClerkEntity)) {
             return residences.findById(user.getResidence().getId(), pageable)
                 .map(residence -> new ResidenceSummary(residence.getId(), residence.getName()));
         }
-        var sorted = pageable.getSort().isSorted() ? pageable
-            : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("name", "id"));
         var page = residences.findAssigned(user.getId(), StaffKind.CLERK, sorted);
         var views = views(page.getContent());
         return page.map(residence -> views.get(residence.getId()));
@@ -64,6 +69,36 @@ public class ResidenceService {
 
     /** Bisherige Antwort für Sichten außer der Sachbearbeitung. */
     public record ResidenceSummary(Long id, String name) {}
+
+    /** Anlagen, für die eine Objektbetreuung als Betreuung oder Vertretung eingetragen ist. */
+    public Page<StaffResidenceView> listCaretakerAssignments(String userKey, Pageable pageable) {
+        var user = users.requireUser(userKey);
+        if (!(user instanceof CaretakerEntity)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        var sorted = pageable.getSort().isSorted() ? pageable
+            : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("name", "id"));
+        var page = residences.findAssignedByKinds(user.getId(), StaffKind.CARETAKING, sorted);
+        var residenceIds = page.getContent().stream().map(ResidenceEntity::getId).toList();
+        var flatLabels = flatLabelsByResidence(residenceIds);
+        var kindsByResidence = new HashMap<Long, StaffKind>();
+        if (!residenceIds.isEmpty()) {
+            staff.findByResidenceIdInAndKindIn(residenceIds, StaffKind.CARETAKING).stream()
+                .filter(assignment -> assignment.getUser().getId().equals(user.getId()))
+                .forEach(assignment -> kindsByResidence.put(
+                    assignment.getResidence().getId(), assignment.getKind()));
+        }
+
+        return page.map(residence -> {
+            var kind = kindsByResidence.get(residence.getId());
+            if (kind == null) {
+                throw new IllegalStateException("Assigned residence is missing its caretaker assignment");
+            }
+            return new StaffResidenceView(residence.getId(), residence.getName(), kind,
+                flatLabels.getOrDefault(residence.getId(), List.of()));
+        });
+    }
 
     /** Auswahlliste für Betreuung und Vertretung: nur Objektbetreuung, nur ID und Anzeigename. */
     public Page<StaffView> listCaretakers(Pageable pageable) {

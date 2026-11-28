@@ -1,6 +1,7 @@
 import { api } from '@/lib/auth/client'
 import { requireOk } from '@/lib/auth/response'
-import { UiError } from '@/lib/errors'
+import { UiError, type ErrorKey } from '@/lib/errors'
+import { loadAllPages } from './allPages'
 
 export type InspectionStatus = 'PLANNED' | 'DRAFT' | 'FINALIZED' | 'PUBLISHED'
 export type OverallResult = 'PASSED' | 'FAILED'
@@ -10,8 +11,16 @@ export type Severity = 'LIGHT' | 'SEVERE'
 export interface InspectionSummary {
   id: number
   flatLabel: string
+  residenceName: string
   status: InspectionStatus
   round: number
+  /** Angekündigter Zeitraum und Uhrzeit; leer bei Kontrollen ohne Zeitraum, z. B. Nachkontrollen. */
+  startsOn: string | null
+  endsOn: string | null
+  windowStart: string | null
+  windowEnd: string | null
+  /** Leer bei Kontrollen ohne Zeitraum. `INDIVIDUAL` = nur einzelne WGs (US-18b). */
+  periodKind: 'REGULAR' | 'INDIVIDUAL' | null
 }
 
 export interface InspectionPage {
@@ -33,6 +42,8 @@ export interface Finding {
   severity: Severity | null
   note: string | null
   buildingCauseSuspected: boolean
+  /** Fotos zum Mangel (US-35); fehlt bei älteren Antworten. */
+  photoIds?: number[]
 }
 
 export interface Inspection {
@@ -52,6 +63,7 @@ export interface Inspection {
 export interface HistoryEntry {
   id: number
   flatLabel: string
+  residenceName: string
   inspectedAt: string | null
   round: number
   status: InspectionStatus
@@ -92,9 +104,12 @@ export interface FindingInput {
 
 const json = { 'Content-Type': 'application/json' }
 
-export async function listInspections(page: number, signal: AbortSignal): Promise<InspectionPage> {
-  const response = requireOk(await api(`/api/inspections?page=${page}&size=20`, { signal }), 'errors.inspections')
-  return (await response.json()) as InspectionPage
+/** Alle anstehenden Kontrollen, Seite für Seite geladen; die Tabelle scrollt ab fünf Zeilen. */
+export function listInspections(signal: AbortSignal): Promise<InspectionPage> {
+  return loadAllPages(async (page) => {
+    const response = requireOk(await api(`/api/inspections?page=${page}&size=100`, { signal }), 'errors.inspections')
+    return (await response.json()) as InspectionPage
+  })
 }
 
 /** `query` ist bereits geprüft, siehe `historyQuery` in history.ts. */
@@ -139,10 +154,26 @@ async function change(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: un
     headers: body === undefined ? undefined : json,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  // 409: Die Kontrolle wurde inzwischen anderweitig geändert (gestartet, abgeschlossen, …).
-  if (raw.status === 409) throw new UiError('errors.inspectionConflict')
+  // 409: Die Kontrolle wurde inzwischen anderweitig geändert (gestartet, abgeschlossen, …), oder ihr Zeitraum
+  // hat noch nicht begonnen.
+  if (raw.status === 409) {
+    const error = (await raw.json().catch(() => null)) as { code?: string } | null
+    throw new UiError(error?.code === 'period_not_started' ? 'errors.inspectionNotStarted' : 'errors.inspectionConflict')
+  }
+  // 400 bei Fotos: eigene Meldung je Grund statt „konnte nicht gespeichert werden“ (US-35).
+  if (raw.status === 400) {
+    const error = (await raw.clone().json().catch(() => null)) as { code?: string } | null
+    const key = error?.code ? photoErrors[error.code] : undefined
+    if (key) throw new UiError(key)
+  }
   const response = requireOk(raw, 'errors.inspectionSave')
   return (await response.json()) as Inspection
+}
+
+const photoErrors: Record<string, ErrorKey> = {
+  too_many_photos: 'errors.photoTooMany',
+  not_an_image: 'errors.photoType',
+  photo_needs_defect: 'errors.photoNeedsDefect',
 }
 
 export const startInspection = (id: number) => change(`/api/inspections/${id}/start`, 'POST')
@@ -159,3 +190,36 @@ export const markOk = (id: number, area?: string) =>
 
 export const finalizeInspection = (id: number, overallResult: OverallResult) =>
   change(`/api/inspections/${id}/finalize`, 'POST', { overallResult })
+
+/** Höchstzahl der Fotos je Mangel, wie im Backend (US-35). */
+export const MAX_PHOTOS = 5
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
+/** Erlaubte Formate, wie im Backend: nur Rasterbilder, kein SVG. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']
+
+export function isPhotoFile(file: File): boolean {
+  return PHOTO_TYPES.includes(file.type.toLowerCase())
+}
+
+/**
+ * Lädt ein Foto in die Entwicklungsablage (`POST /api/attachments`, #79) und verknüpft es mit dem Mangel des
+ * Kriteriums (US-35).
+ */
+export async function addPhoto(id: number, criterionId: number, file: File): Promise<Inspection> {
+  if (!isPhotoFile(file)) throw new UiError('errors.photoType')
+  if (file.size > MAX_PHOTO_BYTES) throw new UiError('errors.photoTooLarge')
+  const form = new FormData()
+  form.append('file', file)
+  const uploaded = requireOk(await api('/api/attachments', { method: 'POST', body: form }), 'errors.photoUpload')
+  const { id: attachmentId } = (await uploaded.json()) as { id: number }
+  return change(`/api/inspections/${id}/findings/${criterionId}/photos`, 'POST', { attachmentId })
+}
+
+export const removePhoto = (id: number, criterionId: number, photoId: number) =>
+  change(`/api/inspections/${id}/findings/${criterionId}/photos/${photoId}`, 'DELETE')
+
+/** Lädt ein Foto über `api`, damit auch die Anmeldung per Token gilt, und liefert eine Objekt-URL. */
+export async function loadPhoto(id: number, photoId: number, signal: AbortSignal): Promise<string> {
+  const response = requireOk(await api(`/api/inspections/${id}/photos/${photoId}`, { signal }), 'errors.photoLoad')
+  return URL.createObjectURL(await response.blob())
+}

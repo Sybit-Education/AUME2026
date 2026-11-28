@@ -15,7 +15,13 @@ export interface ResidenceOption {
   flatCount: number
   caretakerId: number | null
   flatsWithOpenInspection: string[]
+  /** Auswahl für individuelle Kontrollen (US-18b). */
+  flats: { id: number; label: string }[]
 }
+
+export type PeriodKind = 'REGULAR' | 'INDIVIDUAL'
+export const OCCASIONS = ['SAMPLE', 'COMPLAINT', 'OTHER'] as const
+export type Occasion = typeof OCCASIONS[number]
 
 export interface PlanningOptions {
   residences: ResidenceOption[]
@@ -26,15 +32,20 @@ export interface InspectionPeriod {
   id: number
   residenceId: number
   residenceName: string
-  kind: 'REGULAR'
+  kind: PeriodKind
+  occasion: Occasion | null
   status: PeriodStatus
   announcedAt: string | null
+  /** Gesetzt, sobald ein angekündigter Termin geändert wurde (US-18). */
+  rescheduledAt: string | null
   startsOn: string
   endsOn: string
   windowStart: string | null
   windowEnd: string | null
   caretaker: StaffMember | null
   flatCount: number
+  /** Nur bei individuellen Kontrollen gesetzt. */
+  flatLabels: string[] | null
   counter: { startsOn: string; endsOn: string; windowStart: string | null; windowEnd: string | null; reason: string } | null
   version: number
 }
@@ -44,9 +55,29 @@ export interface PeriodPage {
   page: { number: number; size: number; totalElements: number; totalPages: number }
 }
 
+export type Channel = 'IN_APP'
+
+export interface AnnouncementDraft {
+  periodId: number
+  residenceName: string
+  kind: PeriodKind
+  flatCount: number
+  flatLabels: string[] | null
+  channels: Channel[]
+  message: string
+}
+
 export interface PlanningData {
   options: PlanningOptions
   periods: PeriodPage
+  /** Nur geladen, wenn der Ankündigen-Dialog offen ist. */
+  draft?: AnnouncementDraft
+}
+
+export interface AnnouncementInput {
+  message: string
+  attachmentId: number | null
+  attachmentName: string | null
 }
 
 export interface PeriodInput {
@@ -55,6 +86,13 @@ export interface PeriodInput {
   windowStart: string | null
   windowEnd: string | null
   caretakerId: number | null
+}
+
+/** Nur beim Anlegen einer individuellen Kontrolle; ohne `kind` legt das Backend eine reguläre an. */
+export interface NewPeriodInput extends PeriodInput {
+  kind?: 'INDIVIDUAL'
+  flatIds?: number[]
+  occasion?: Occasion | null
 }
 
 const saveErrors: Record<string, ErrorKey> = {
@@ -69,6 +107,14 @@ const saveErrors: Record<string, ErrorKey> = {
   period_changed: 'errors.periodChanged',
   invalid_period_status: 'errors.periodInvalidStatus',
   period_started: 'errors.periodStarted',
+  message_required: 'errors.announceMessageRequired',
+  message_too_long: 'errors.announceMessageTooLong',
+  unknown_attachment: 'errors.announceAttachment',
+  period_unchanged: 'errors.periodUnchanged',
+  occasion_required: 'errors.periodOccasionRequired',
+  flats_required: 'errors.periodFlatsRequired',
+  unknown_flat: 'errors.periodUnknownFlat',
+  flat_has_open_inspection: 'errors.periodFlatOpen',
 }
 
 export async function getPlanningOptions(signal: AbortSignal): Promise<PlanningOptions> {
@@ -95,7 +141,7 @@ async function send(path: string, method: 'POST' | 'PUT', body: unknown, signal:
   requireOk(response, 'errors.inspectionPlanningSave')
 }
 
-export function createPeriod(residenceId: number, input: PeriodInput, signal: AbortSignal): Promise<void> {
+export function createPeriod(residenceId: number, input: NewPeriodInput, signal: AbortSignal): Promise<void> {
   return send('/api/inspection-periods', 'POST', { residenceId, ...input }, signal)
 }
 
@@ -109,4 +155,25 @@ export function acceptCounter(id: number, version: number, signal: AbortSignal):
 
 export function withdrawPeriod(id: number, version: number, signal: AbortSignal): Promise<void> {
   return send(`/api/inspection-periods/${id}/withdraw`, 'POST', { version }, signal)
+}
+
+export async function getAnnouncementDraft(id: number, signal: AbortSignal): Promise<AnnouncementDraft> {
+  const response = requireOk(await api(`/api/inspection-periods/${id}/announcement-draft`, { signal }), 'errors.inspectionPlanning')
+  return (await response.json()) as AnnouncementDraft
+}
+
+/** Nutzt den bestehenden Upload aus dem Modul attachment (nur im Profil dev registriert). */
+export async function uploadAttachment(file: File, signal: AbortSignal): Promise<number> {
+  const body = new FormData()
+  body.append('file', file)
+  const response = requireOk(await api('/api/attachments', { method: 'POST', body, signal }), 'errors.announceAttachment')
+  return ((await response.json()) as { id: number }).id
+}
+
+export function announcePeriod(id: number, input: AnnouncementInput, version: number, signal: AbortSignal): Promise<void> {
+  return send(`/api/inspection-periods/${id}/announce`, 'POST', { ...input, version }, signal)
+}
+
+export function reschedulePeriod(id: number, input: Omit<PeriodInput, 'caretakerId'>, version: number, signal: AbortSignal): Promise<void> {
+  return send(`/api/inspection-periods/${id}/reschedule`, 'POST', { ...input, version }, signal)
 }

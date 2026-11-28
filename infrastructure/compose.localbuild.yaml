@@ -1,0 +1,26 @@
+# Lokaler Image-Build für denselben Stack, den die VMs aus GHCR ziehen.
+# Die Dateien compose.develop.yaml und compose.prod.yaml bleiben der VM-Start.
+# Ohne --profile localbuild starten Frontend und Backend nicht.
+#
+#   docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml --profile localbuild up --build --remove-orphans
+#
+# SEEZEIT_HTTP_PORT bleibt 80, damit die Keycloak-Origins aus dem Realm gelten.
+# Rootless braucht einen freien Port darüber, zum Beispiel SEEZEIT_HTTP_PORT=8090.
+
+services:
+  frontend:
+    profiles: ["localbuild"]
+    pull_policy: build
+    build:
+      context: ../frontend
+    ports: !override
+      - "${SEEZEIT_HTTP_PORT:-80}:80"
+
+  backend:
+    profiles: ["localbuild"]
+    pull_policy: build
+    build:
+      context: ../backend
+
+  watchtower:
+    profiles: ["watchtower"]

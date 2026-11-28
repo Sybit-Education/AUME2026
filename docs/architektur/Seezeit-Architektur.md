@@ -64,6 +64,8 @@ Die fachlichen Module werden gemeinsam als Backend ausgeliefert. Nachkontrollen,
 
 Jedes Modul schreibt ausschließlich in die eigenen Tabellen. Zugriffe über Modulgrenzen verwenden definierte Schnittstellen. Listen, Einzeldaten, Anhänge und Exporte erhalten dieselben serverseitigen Rechteprüfungen. Einladungen und Mitgliedschaften müssen widerrufbar und zeitlich begrenzt sein.
 
+Der In-App-Scheduler liest über die Kontrollschnittstelle die aktuell gespeicherte offizielle Terminrevision und schreibt fachliche Nachricht und persönliche Zustellungen gemeinsam im Notification-Modul. Er führt keinen eigenen Revisionsverlauf für den Quelltermin und rekonstruiert keine zwischen zwei Durchläufen überschriebenen Terminrevisionen. [In-App-Kontrollnachrichten](../features/student-messages/README.md)
+
 Als gemeinsame Umsetzungskonventionen werden OpenAPI-Verträge, versionierte Datenbankmigrationen und Prüfungen auf unerlaubte Modulabhängigkeiten vorgeschlagen. Vertragsänderungen stimmt das verantwortliche Feature-Team mit den konsumierenden Teams und bei teamübergreifenden Auswirkungen mit dem Integrationsteam ab.
 
 ## 5. Durchgängiger Ablauf: Kontrolle bis Ergebnis
@@ -77,6 +79,8 @@ Der erste Release-Vorschlag des User Teams umfasst eine Wohnanlage von der Ankü
 5. Der Worker verarbeitet Versandaufträge mit Wiederholungen. Wiederholte Aufrufe dürfen kein zweites fachliches Ergebnis erzeugen. Ein E-Mail-Ausfall verändert das veröffentlichte Ergebnis nicht.
 6. Berechtigte WG-Mitglieder sehen das Ergebnis nach Anmeldung. Eine Benachrichtigung enthält einen Verweis auf das geschützte Ergebnis.
 
+Die Studierenden-Terminansicht leitet den sichtbaren Kontrollstatus aus der Ankündigung und dem Veröffentlichungsstand derselben Kontrolle ab. Sie prüft die aktive WG-Mitgliedschaft serverseitig und zeigt den Ergebnisstatus nur bei einer Veröffentlichung derselben Kontroll-ID ab Einzugstag. Der Status wird nicht gespeichert. Der [Detailvertrag](../features/student-inspections/README.md#kontrollstatus-auf-der-terminseite-us-67) beschreibt die Auswahl und Leerfälle.
+
 Zu prüfen sind falsche WG-Zugehörigkeit, fehlende Personalzuständigkeit, doppelte Veröffentlichungsaufrufe, konkurrierende Entwürfe, Netzabbruch und Versandfehler. Änderungen an aktuellen Standards dürfen historische Kontrollen nicht verändern.
 
 ## 6. Deployment und Betrieb
@@ -85,7 +89,7 @@ Das Compose-Zielbild umfasst Reverse Proxy, Frontend, Backend, Identitätsdienst
 
 ADR-0009 schlägt eingeschränkte Containerrechte, geschützte Secrets außerhalb von Git, kontrollierte Image-Versionen, Healthchecks und Überwachung vor. Sicherungen müssen Fachdaten, Identitätsdaten und Anhänge konsistent erfassen und außerhalb des Anwendungshosts liegen. Ein einzelner Host bleibt ein Ausfallpunkt. Die dort genannten Wiederherstellungsziele von 24 Stunden Datenverlust und acht Stunden Wiederanlauf sind unbestätigte Vorschläge.
 
-Das Integrationsteam verantwortet gemäß Rollenvereinbarung Umgebungen und CI/CD. Vor Echtdatenbetrieb sind Betreiber, EU-Standort, Sicherungsplan, Wiederherstellungstest und Wartung nach Projektende zu klären. Releases brauchen abgestimmte Migrationen und einen Wiederherstellungsplan; ein Rückwechsel des Images allein macht eine Schemaänderung nicht rückgängig.
+Der aktuelle Veröffentlichungs- und VM-Ablauf steht im [Deployment](../deployment.md). Das Integrationsteam verantwortet gemäß Rollenvereinbarung Umgebungen und CI/CD. Vor Echtdatenbetrieb sind Betreiber, EU-Standort, Sicherungsplan, Wiederherstellungstest und Wartung nach Projektende zu klären. Releases brauchen abgestimmte Migrationen und einen Wiederherstellungsplan; ein Rückwechsel des Images allein macht eine Schemaänderung nicht rückgängig.
 
 ## 7. Zusammenarbeit und offene Entscheidungen
 

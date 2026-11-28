@@ -1,17 +1,27 @@
 package de.seezeit.aume.inspection;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
+import de.seezeit.aume.attachment.AttachmentRepository;
 import de.seezeit.aume.auth.AppUserService;
+import de.seezeit.aume.planning.InspectionPeriodEntity;
+import de.seezeit.aume.residence.StaffAccessService;
 import de.seezeit.aume.inspection.FindingEntity.Rating;
 import de.seezeit.aume.inspection.FindingEntity.Severity;
 import de.seezeit.aume.inspection.InspectionEntity.Result;
@@ -27,27 +37,51 @@ import de.seezeit.aume.user.UserEntity;
 @Service
 @Transactional
 public class InspectionService {
-    private static final Set<Status> OPEN = Set.of(Status.PLANNED, Status.DRAFT);
+    /** Höchstzahl der Fotos je Mangel (US-35). */
+    static final int MAX_PHOTOS = 5;
+    /**
+     * Erlaubte Fotoformate: nur Rasterbilder. SVG kann Skripte enthalten und ist deshalb ausgeschlossen,
+     * denn Fotos sehen alle, die für die Anlage zuständig sind.
+     */
+    static final Set<String> PHOTO_TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif");
+    private static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
 
     private final InspectionRepository inspections;
     private final FindingRepository findings;
     private final ChecklistService checklists;
     private final AppUserService users;
+    private final StaffAccessService staffAccess;
+    private final FindingPhotoRepository photos;
+    private final AttachmentRepository attachments;
 
     public InspectionService(InspectionRepository inspections, FindingRepository findings,
-            ChecklistService checklists, AppUserService users) {
+            ChecklistService checklists, AppUserService users, StaffAccessService staffAccess,
+            FindingPhotoRepository photos, AttachmentRepository attachments) {
         this.inspections = inspections;
         this.findings = findings;
         this.checklists = checklists;
         this.users = users;
+        this.staffAccess = staffAccess;
+        this.photos = photos;
+        this.attachments = attachments;
     }
 
     @Transactional(readOnly = true)
     public Page<InspectionSummary> listOpen(String userKey, Pageable pageable) {
         var user = users.requireUser(userKey);
-        return inspections.findByFlat_Residence_IdAndStatusIn(user.getResidence().getId(), OPEN, pageable)
-            .map(inspection -> new InspectionSummary(inspection.getId(), inspection.getFlat().getLabel(),
-                inspection.getStatus(), inspection.getRound()));
+        // Die Reihenfolge legt die Abfrage fest, eine Sortierung aus der Anfrage wird nicht angewendet.
+        var page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        var residences = staffAccess.residencesInCare(user.getId());
+        if (residences.isEmpty()) return Page.empty(page);
+        return inspections.findDue(residences, Status.PLANNED, Status.DRAFT, page)
+            .map(inspection -> {
+                var period = inspection.getPeriod();
+                return new InspectionSummary(inspection.getId(), inspection.getFlat().getLabel(),
+                    inspection.getFlat().getResidence().getName(), inspection.getStatus(), inspection.getRound(),
+                    period == null ? null : period.getStartsOn(), period == null ? null : period.getEndsOn(),
+                    period == null ? null : period.getWindowStart(), period == null ? null : period.getWindowEnd(),
+                    period == null ? null : period.getKind());
+            });
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +95,11 @@ public class InspectionService {
         var inspection = requireLocked(user, id);
         if (inspection.getStatus() != Status.PLANNED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Inspection was already started");
+        }
+        // Vor Beginn des angekündigten Zeitraums wird nicht kontrolliert. Ohne Zeitraum (z. B. Nachkontrolle) gilt keine Grenze.
+        var period = inspection.getPeriod();
+        if (period != null && period.getStartsOn().isAfter(LocalDate.now(BERLIN))) {
+            throw new PeriodNotStartedException();
         }
         var version = checklists.currentPublished().orElseThrow(() ->
             new ResponseStatusException(HttpStatus.CONFLICT, "No published checklist"));
@@ -98,13 +137,20 @@ public class InspectionService {
         // Ein Verdacht auf bauliche Ursache gehört nur zu einem Mangel, nicht zu einer OK-Bewertung.
         finding.setBuildingCauseSuspected(request.rating() != Rating.OK
             && Boolean.TRUE.equals(request.buildingCauseSuspected()));
+        if (request.rating() == Rating.OK && finding.getId() != null) {
+            // Fotos belegen einen Mangel; ohne Mangel gehören sie nicht mehr zur Bewertung (US-35).
+            photos.deleteAll(photos.findByFinding_Id(finding.getId()));
+        }
         findings.save(finding);
         return toView(inspection);
     }
 
     public InspectionView clear(String userKey, Long id, Long criterionId) {
         var inspection = requireDraft(users.requireUser(userKey), id);
-        findings.findByInspectionIdAndCriterionId(inspection.getId(), criterionId).ifPresent(findings::delete);
+        findings.findByInspectionIdAndCriterionId(inspection.getId(), criterionId).ifPresent(finding -> {
+            photos.deleteAll(photos.findByFinding_Id(finding.getId()));
+            findings.delete(finding);
+        });
         return toView(inspection);
     }
 
@@ -145,17 +191,84 @@ public class InspectionService {
         return toView(inspection);
     }
 
+    /**
+     * Verknüpft ein zuvor über {@code POST /api/attachments} hochgeladenes Bild mit dem Mangel eines Kriteriums
+     * (US-35). Nur eigene Uploads, nur Bilder, nur zu einem Mangel und höchstens {@value #MAX_PHOTOS} je Mangel.
+     */
+    public InspectionView addPhoto(String userKey, Long id, Long criterionId, Long attachmentId) {
+        var user = users.requireUser(userKey);
+        var inspection = requireDraft(user, id);
+        var finding = findings.findByInspectionIdAndCriterionId(inspection.getId(), criterionId)
+            .filter(candidate -> candidate.getRating() != Rating.OK)
+            .orElseThrow(() -> new PhotoRejectedException("photo_needs_defect"));
+        var attachment = attachments.findById(attachmentId == null ? -1L : attachmentId)
+            .filter(candidate -> candidate.getUploadedBy().getId().equals(user.getId()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "attachment_not_found"));
+        if (!isPhotoType(attachment.getContentType())) {
+            throw new PhotoRejectedException("not_an_image");
+        }
+        if (photos.existsByAttachment_Id(attachment.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "attachment_in_use");
+        }
+        if (photos.countByFinding_Id(finding.getId()) >= MAX_PHOTOS) {
+            throw new PhotoRejectedException("too_many_photos");
+        }
+        photos.save(new FindingPhotoEntity(finding, attachment));
+        return toView(inspection);
+    }
+
+    /** Rasterbild aus {@link #PHOTO_TYPES}; Parameter wie {@code ; charset=...} zählen nicht mit. */
+    static boolean isPhotoType(String contentType) {
+        if (contentType == null) return false;
+        return PHOTO_TYPES.contains(contentType.split(";", 2)[0].strip().toLowerCase(Locale.ROOT));
+    }
+
+    /** Entfernt die Verknüpfung eines Fotos mit dem Mangel; die Datei selbst bleibt in der Ablage. */
+    public InspectionView removePhoto(String userKey, Long id, Long criterionId, Long photoId) {
+        var inspection = requireDraft(users.requireUser(userKey), id);
+        var photo = photos.findByIdAndFinding_Inspection_Id(photoId, inspection.getId())
+            .filter(candidate -> candidate.getFinding().getCriterion().getId().equals(criterionId))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        photos.delete(photo);
+        return toView(inspection);
+    }
+
+    /**
+     * Anhang eines Fotos, wenn die Person für die Anlage der Kontrolle zuständig ist (Betreuung oder Vertretung);
+     * gilt in jedem Status, damit Fotos auch im Protokoll sichtbar bleiben. Sonst 404.
+     */
+    @Transactional(readOnly = true)
+    public Long photoAttachment(String userKey, Long id, Long photoId) {
+        var inspection = require(users.requireUser(userKey), id);
+        return photos.findByIdAndFinding_Inspection_Id(photoId, inspection.getId())
+            .map(photo -> photo.getAttachment().getId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     private InspectionEntity require(UserEntity user, Long id) {
         return inspections.findById(id)
-            .filter(inspection -> inspection.getFlat().getResidence().getId().equals(user.getResidence().getId()))
+            .filter(inspection -> inCare(user, inspection))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     /** Wie {@link #require}, sperrt die Kontrolle aber für die restliche Transaktion. */
     private InspectionEntity requireLocked(UserEntity user, Long id) {
         return inspections.findLockedById(id)
-            .filter(inspection -> inspection.getFlat().getResidence().getId().equals(user.getResidence().getId()))
+            .filter(inspection -> inCare(user, inspection))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /**
+     * Fremde Kontrollen verhalten sich wie nicht vorhanden (404); zuständig sind Betreuung und Vertretung.
+     * Eine begonnene Kontrolle darf die Person, die sie durchführt, auch nach einem Wechsel der Zuständigkeit
+     * noch abschließen, sonst bliebe der halb bewertete Entwurf hängen.
+     */
+    private boolean inCare(UserEntity user, InspectionEntity inspection) {
+        if (inspection.getStatus() == Status.DRAFT && inspection.getInspector() != null
+                && inspection.getInspector().getId().equals(user.getId())) {
+            return true;
+        }
+        return staffAccess.residencesInCare(user.getId()).contains(inspection.getFlat().getResidence().getId());
     }
 
     private InspectionEntity requireDraft(UserEntity user, Long id) {
@@ -178,9 +291,14 @@ public class InspectionService {
         var criteria = criteria(inspection).stream()
             .map(c -> new CriterionView(c.getId(), c.getArea(), c.getTitle(), c.getDescription(), c.getPosition()))
             .toList();
-        var rated = findings.findByInspectionId(inspection.getId()).stream()
+        var found = findings.findByInspectionId(inspection.getId());
+        var photoIds = found.isEmpty() ? Map.<Long, List<Long>>of()
+            : photos.findByFinding_IdInOrderByIdAsc(found.stream().map(FindingEntity::getId).toList()).stream()
+                .collect(Collectors.groupingBy(photo -> photo.getFinding().getId(),
+                    Collectors.mapping(FindingPhotoEntity::getId, Collectors.toList())));
+        var rated = found.stream()
             .map(f -> new FindingView(f.getCriterion().getId(), f.getRating(), f.getSeverity(), f.getNote(),
-                f.isBuildingCauseSuspected()))
+                f.isBuildingCauseSuspected(), photoIds.getOrDefault(f.getId(), List.of())))
             .sorted(Comparator.comparing(FindingView::criterionId))
             .toList();
         var inspector = inspection.getInspector();
@@ -189,7 +307,30 @@ public class InspectionService {
             inspection.getInspectedAt(), inspector == null ? null : inspector.getName(), criteria, rated);
     }
 
-    public record InspectionSummary(Long id, String flatLabel, Status status, int round) {}
+    /** Die Kontrolle gehört zu einem Zeitraum, der noch nicht begonnen hat. */
+    public static class PeriodNotStartedException extends RuntimeException {}
+
+    /** Foto passt nicht zum Mangel (400); {@code code} zeigt die Oberfläche als eigene Meldung an. */
+    public static class PhotoRejectedException extends RuntimeException {
+        private final String code;
+
+        PhotoRejectedException(String code) {
+            super(code);
+            this.code = code;
+        }
+
+        public String code() {
+            return code;
+        }
+    }
+
+    /**
+     * Zeitraum und Uhrzeit des angekündigten Zeitraums; leer bei Kontrollen ohne Zeitraum. {@code periodKind}
+     * unterscheidet reguläre von individuellen Kontrollen (US-18b).
+     */
+    public record InspectionSummary(Long id, String flatLabel, String residenceName, Status status, int round,
+        LocalDate startsOn, LocalDate endsOn, LocalTime windowStart, LocalTime windowEnd,
+        InspectionPeriodEntity.Kind periodKind) {}
 
     public record InspectionView(Long id, String flatLabel, String residenceName, int capacity, int round,
         Status status, Result overallResult, Instant inspectedAt, String inspectorName,
@@ -197,8 +338,9 @@ public class InspectionService {
 
     public record CriterionView(Long id, String area, String title, String description, int position) {}
 
+    /** {@code photoIds}: Fotos zum Mangel in der Reihenfolge des Hochladens (US-35). */
     public record FindingView(Long criterionId, Rating rating, Severity severity, String note,
-        boolean buildingCauseSuspected) {}
+        boolean buildingCauseSuspected, List<Long> photoIds) {}
 
     /** {@code buildingCauseSuspected} ist optional; fehlt es, gilt {@code false}. */
     public record FindingRequest(Rating rating, Severity severity, String note, Boolean buildingCauseSuspected) {}

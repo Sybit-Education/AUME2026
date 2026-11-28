@@ -1,10 +1,10 @@
 # Datenmodell
 
-Die JPA-Entities im Backend sind das Schema. Hibernate legt die Tabellen im Profil `dev` per `ddl-auto: create-drop` in einer H2-Datenbank an. Es gibt noch keine Migrationen und keine PostgreSQL-Instanz.
+Die JPA-Entities im Backend sind das Schema. Hibernate legt die Tabellen im Profil `dev` per `ddl-auto: update` in einer H2-Datei unter `devdata/db` an. Profil `prod` verwendet PostgreSQL. Es gibt noch keine Migrationen.
 
 Jedes Modul schreibt nur in die eigenen Tabellen ([ADR-0003](adr/0003-structure-the-backend-as-a-modular-monolith.md)). Fremdschlüssel über Modulgrenzen sind die gemeinsamen Verträge. Dateien selbst liegen im privaten Dateispeicher, in der Datenbank steht nur `attachments` ([ADR-0005](adr/0005-use-postgresql-and-private-attachment-storage.md)).
 
-`users.residence_id` stammt aus dem Template (genau eine Wohnanlage pro Nutzer). Fachlich ersetzen das `memberships` für Bewohnende und `staff_assignments` für Personal. Für die Sachbearbeitung gilt bereits `staff_assignments`. `users.user_type` ist die Sicht und einer von `STUDENT`, `CARETAKER` oder `CLERK`. Die Tabelle bleibt eine.
+`users.residence_id` stammt aus dem Template (genau eine Wohnanlage pro Nutzer). Fachlich ersetzen das `memberships` für Bewohnende und `staff_assignments` für Personal. Für die Sachbearbeitung gilt bereits `staff_assignments`, für die Objektbetreuung bei Kontrollen ebenfalls (Betreuung und Vertretung, US-03). `users.user_type` ist die Sicht und einer von `STUDENT`, `CARETAKER` oder `CLERK`. Die Tabelle bleibt eine.
 
 ## Überblick
 
@@ -117,7 +117,7 @@ erDiagram
     }
 ```
 
-`memberships.valid_to` leer heißt aktuell eingezogen. `invitations` speichert nur den Hash des einmaligen Tokens. `staff_assignments` ist je Nutzer und Wohnanlage eindeutig; eine Person hat pro Anlage also höchstens eine Zuständigkeit. `kind` ist `CARETAKER` (Objektbetreuung), `DEPUTY` (Vertretung, ebenfalls eine Objektbetreuung) oder `CLERK` (Sachbearbeitung). Pro Anlage gibt es höchstens eine Betreuung und eine Vertretung; das sichert der Service, nicht die Datenbank. `users` ist je `(identity_issuer, identity_subject)` eindeutig.
+`memberships.valid_to` leer heißt aktuell eingezogen; sonst ist es der erste Tag ohne Zugriff. `invitations` speichert nur den Hash des einmaligen Tokens. `staff_assignments` ist je Nutzer und Wohnanlage eindeutig; eine Person hat pro Anlage also höchstens eine Zuständigkeit. `kind` ist `CARETAKER` (Objektbetreuung), `DEPUTY` (Vertretung, ebenfalls eine Objektbetreuung) oder `CLERK` (Sachbearbeitung). Pro Anlage gibt es höchstens eine Betreuung und eine Vertretung; das sichert der Service, nicht die Datenbank. `users` ist je `(identity_issuer, identity_subject)` eindeutig.
 
 ## Anhänge
 
@@ -184,6 +184,7 @@ erDiagram
         varchar slug UK
         varchar title
         varchar body
+        varchar body_en
         bigint updated_by FK
         timestamptz updated_at
     }
@@ -214,8 +215,10 @@ erDiagram
         timestamptz created_at
         bigint announced_by FK
         timestamptz announced_at
+        timestamptz rescheduled_at
         varchar status
         varchar kind
+        varchar occasion
         bigint caretaker_id FK
         time window_start
         time window_end
@@ -228,7 +231,39 @@ erDiagram
     }
 ```
 
-`inspection_periods.status`: `WAITING_FOR_CARETAKER`, `COUNTER_PROPOSED`, `AGREED`. `kind`: `REGULAR`. Angekündigt ist ein Zeitraum, sobald `announced_at` gesetzt ist. `version` ist das Optimistic-Lock-Feld.
+`inspection_periods.status`: `WAITING_FOR_CARETAKER`, `COUNTER_PROPOSED`, `AGREED`. `kind`: `REGULAR` (alle freien WGs der Anlage) oder `INDIVIDUAL` (nur ausgewählte WGs, US-18b). `occasion` ist nur bei `INDIVIDUAL` gesetzt: `SAMPLE`, `COMPLAINT`, `OTHER`. Welche WGs dazugehören, steht an den `inspections` des Zeitraums. Angekündigt ist ein Zeitraum, sobald `announced_at` gesetzt ist. `version` ist das Optimistic-Lock-Feld.
+
+`rescheduled_at` ist optional und erfasst den Zeitpunkt der letzten Terminänderung nach der Ankündigung. US-18 setzt ihn in derselben Transaktion wie die neuen Werte, und zwar auch dann, wenn sich nur das Uhrzeitfenster ändert. Sonst bekämen die WGs bei einer reinen Uhrzeitänderung keine Nachricht. Bis einschließlich der Erstankündigung bleibt das Feld leer. Ohne Änderung lehnt die API ab (`period_unchanged`). Der US-15-Lesepfad verwendet das Feld bereits.
+
+`inspection_announcements` ist der Versandeintrag aus US-18: eine Zeile je Ankündigung (`kind = ANNOUNCEMENT`) und je Terminänderung (`RESCHEDULE`). `sent_at` ist gleich dem gesetzten `announced_at` bzw. `rescheduled_at`. Zeitraum, Anzahl der WGs und Text halten den Stand beim Versand fest. `channels` ist kommagetrennt, aktuell nur `IN_APP`. `attachment_id` ist optional und verweist auf eine Datei, die die Sachbearbeitung selbst hochgeladen hat.
+
+```mermaid
+erDiagram
+    inspection_periods ||--o{ inspection_announcements : versand
+    users ||--o{ inspection_announcements : sendet
+    residences ||--o{ inspection_announcements : an
+    attachments |o--o{ inspection_announcements : anhang
+
+    inspection_announcements {
+        bigint id PK
+        bigint period_id FK
+        varchar kind
+        bigint sent_by FK
+        timestamptz sent_at
+        bigint residence_id FK
+        int flat_count
+        varchar channels
+        varchar message
+        bigint attachment_id FK "optional"
+        varchar attachment_name
+        date starts_on
+        date ends_on
+        time window_start
+        time window_end
+    }
+```
+
+Hibernate legt die Spalte im aktuellen H2-Schema mit `ddl-auto: create-drop` an. Für persistente Installationen braucht es eine abgestimmte Migration, die die nullable Spalte ergänzt und bestehende Zeiträume ohne Änderungsnachweis leer lässt.
 
 ## Kontrollen
 
@@ -354,6 +389,9 @@ erDiagram
         varchar title
         bigint criterion_id FK
         int position
+        bigint assignee_id FK
+        varchar rhythm
+        date start_week
         timestamptz archived_at
     }
     wg_task_assignments {
@@ -369,12 +407,16 @@ erDiagram
 
 ## Benachrichtigungen
 
-Paket `de.seezeit.aume.notification`. `outbox_jobs` wird in derselben Transaktion wie das Fachereignis geschrieben und vom Worker abgearbeitet ([ADR-0008](adr/0008-run-background-work-through-a-transactional-outbox.md)).
+Paket `de.seezeit.aume.notification`. `inspection_notifications` enthält den gemeinsamen fachlichen Inhalt. `notifications` enthält die persönlichen Zustellungen mit individuellem Gelesen-Zeitpunkt und kann auch allgemeine Hinweise ohne Kontrollnachricht speichern. Die vorhandenen Präferenzen und die Outbox bleiben unabhängig davon. Der Worker aus [ADR-0008](adr/0008-run-background-work-through-a-transactional-outbox.md) ist ein Architekturvorschlag.
 
 ```mermaid
 erDiagram
     users ||--o| notification_preferences : einstellung
     users ||--o{ notifications : hinweis
+    inspections ||--o{ inspection_notifications : kontrollnachricht
+    checklist_versions o|--o{ inspection_notifications : anhangsfassung
+    inspection_announcements o|--o{ inspection_notifications : versandeintrag
+    inspection_notifications o|--o{ notifications : zustellung
 
     notification_preferences {
         bigint user_id PK
@@ -385,11 +427,26 @@ erDiagram
     notifications {
         bigint id PK
         bigint user_id FK
+        bigint inspection_notification_id FK "optional"
         varchar type
         varchar title
         varchar link
         timestamptz created_at
         timestamptz read_at
+    }
+    inspection_notifications {
+        bigint id PK
+        bigint inspection_id FK
+        varchar kind
+        timestamptz announcement_revision_at
+        bigint source_announcement_id FK "optional"
+        varchar announcement_kind "optional"
+        date starts_on
+        date ends_on
+        time window_start
+        time window_end
+        bigint checklist_version_id FK "optional"
+        timestamptz created_at
     }
     outbox_jobs {
         bigint id PK
@@ -406,6 +463,12 @@ erDiagram
 ```
 
 `outbox_jobs.status`: `PENDING`, `DONE`, `FAILED`.
+
+- Eine gemeinsame Nachricht ist je Kontrolle, Ankündigungsrevision und Nachrichtenart eindeutig. Die Arten sind `ANNOUNCEMENT`, `REMINDER_7_DAYS` und `REMINDER_1_DAY`. Pro gemeinsamer Nachricht ist höchstens eine Zustellung je Person möglich.
+- Bei einer neuen Ankündigung speichert `announcement_kind` die Art der Terminrevision (`ANNOUNCEMENT` oder `RESCHEDULE`). Der unveränderliche Verweis `source_announcement_id` wird nur gesetzt, wenn Zeitraum-ID, Revisionszeitpunkt und Art genau einen offiziellen Versandeintrag ergeben. Beide Felder bleiben bei Erinnerungen und bereits zuvor zugestellten Nachrichten leer. Text und Datei werden über den Versandeintrag referenziert. Die Aufbewahrung referenzierter Einträge und ihrer Anhänge muss mit der Sachbearbeitung abgestimmt werden, damit der ursprüngliche Inhalt verfügbar bleibt. Im Profil `dev` steht der individuelle Anhang über `GET /api/student/notifications/{id}/attachment` für sichtbare persönliche Zustellungen zur Verfügung. Außerhalb von `dev` fehlt der private Speicheradapter für diesen Download.
+- Zeitraum und Zeitfenster halten den Stand der Nachricht fest. Ausschließlich Ankündigungen können auf eine Checklistenfassung verweisen. Das PDF wird beim berechtigten Download aus dieser Fassung erzeugt. Referenzierte veröffentlichte Fassungen einschließlich ihrer Kriterien und Übersetzungen müssen für spätere Downloads unverändert erhalten bleiben. Fassungen mit Status `RETIRED` bleiben als Anhang verfügbar. Beide Erinnerungen führen gemäß der abgestimmten Abweichung von US-16 (#20) zur interaktiven Checkliste.
+- Die Postfachabfragen für Liste, Einzeleintrag und Ungelesen-Zähler berücksichtigen dieselbe Empfänger-ID und die eindeutig aktive WG-Mitgliedschaft. Sie muss zur WG der Kontrolle gehören. `validFrom` gilt inklusive, `validTo` exklusiv. Nach dem Austritt sind die Zustellungen dieser WG nicht mehr sichtbar. Bei einem Wiedereintritt in dieselbe WG werden bereits persönlich erhaltene Zustellungen wieder sichtbar.
+- Die lesende Kontrollquelle liefert angekündigte geplante Kontrollen und Entwürfe mit noch nicht abgelaufenem Zeitraum. Für die aktuelle Revision gilt `announcedAt` oder ein neueres `rescheduledAt`. Der Scheduler verarbeitet ausschließlich die noch gespeicherte offizielle Revision. Zwischen zwei Läufen überschriebene Revisionen werden bewusst nicht rekonstruiert. Bereits gespeicherte Nachrichten behalten ihren Zeitraum. Der Umgang mit Absagen bleibt offen.
 
 ## Audit
 
