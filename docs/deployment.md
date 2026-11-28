@@ -35,6 +35,8 @@ sudo usermod -aG docker "$USER"
 
 Danach neu anmelden, damit die Gruppe gilt. `docker compose version` muss eine v2-Version ausgeben. Ohne dieses Plugin liest `docker` die Option `-f` selbst und bricht ab.
 
+Docker Compose ist der Start. Host-Dateien und Host-Verzeichnisse hängen mit der Option `:z`, damit Podman sie unter SELinux lesen und schreiben darf. Docker ignoriert `:z`. Der Docker-Socket bleibt ohne diese Option. `podman compose` mit denselben Argumenten ist die Alternative, wenn Podman ausdrücklich verlangt ist oder Docker nicht nutzbar ist, weil es nicht installiert ist oder der Benutzer nicht in der Gruppe `docker` ist.
+
 ## Develop-VM
 
 Die VM steht im Hochschulnetz, nicht im öffentlichen Internet. Ports 80 und 8080 bleiben auf das VPN beschränkt.
@@ -71,14 +73,59 @@ docker compose -f infrastructure/compose.develop.yaml run --rm watchtower --run-
 
 Öffentliche Packages brauchen kein Login. Schlägt der Pull fehl, auf der VM `docker login ghcr.io` mit einem Token `read:packages` ausführen und `~/.docker/config.json` in Watchtower nach `/config.json` mounten. Das Token bleibt außerhalb von Git.
 
-## Staging und Produktion
+## Stack lokal bauen
 
-Diese VMs werden noch nicht aufgesetzt. Beide nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml):
+Die VM-Dateien ziehen nur Images. [`infrastructure/compose.localbuild.yaml`](../infrastructure/compose.localbuild.yaml) baut Frontend und Backend aus diesem Checkout und lässt Watchtower aus. PostgreSQL und Keycloak bleiben die Images aus `compose.prod.yaml`. Der VM-Befehl ändert sich dadurch nicht. Der Start ist `docker compose`.
 
 ```bash
-SEEZEIT_TAG=staging docker compose -f infrastructure/compose.prod.yaml up -d
+docker compose \
+  -f infrastructure/compose.develop.yaml \
+  -f infrastructure/compose.localbuild.yaml \
+  --profile localbuild up --build --remove-orphans
 ```
 
-Der Stack ist PostgreSQL, ein privates Upload-Volume, Keycloak und Watchtower. Es gibt keine Sample-Daten und keinen Dev-Login. Angelegt werden die vier Testnutzer `student`, `clerk`, `caretaker` und `caretaker2`. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Keycloak ist unter Port 8081 erreichbar, weil der Browser den Token-Endpunkt braucht. Die Admin-Oberfläche liegt in diesem Startmodus auf demselben Port.
+```bash
+docker compose \
+  -f infrastructure/compose.prod.yaml \
+  -f infrastructure/compose.localbuild.yaml \
+  --profile localbuild up --build --remove-orphans
+```
 
-Die Produktion setzt `SEEZEIT_TAG` auf den Release-Tag, zum Beispiel `v1.2.0`, und nicht auf `latest`. Watchtower übernimmt einen neuen Digest dieses Tags nach dem wöchentlichen Rebuild. Der Wechsel auf `v1.3.0` ist die Änderung von `SEEZEIT_TAG` auf der VM. Danach baut der Zeitplan nur noch `v1.3.0` neu.
+Der Prozess bleibt im Vordergrund. Beim Beenden der Shell hält Compose die Container an. `--remove-orphans` entfernt Container, die in den Compose-Dateien nicht mehr vorkommen.
+
+`SEEZEIT_HTTP_PORT` gilt nur für diesen Build und steht sonst auf 80. Eine Herkunft, die das Realm nicht erlaubt, lehnt Keycloak beim Token-Aufruf ab, und das Formular meldet, das Backend sei nicht erreichbar.
+
+`podman compose` mit denselben Argumenten ist die Alternative, wenn Podman ausdrücklich verlangt ist oder Docker nicht nutzbar ist, weil es nicht installiert ist oder der Benutzer nicht in der Gruppe `docker` ist. Rootless kann Port 80 nicht binden; dann `SEEZEIT_HTTP_PORT=8090` davorsetzen. Das Realm erlaubt dafür `http://localhost:8090` und `http://127.0.0.1:8090`.
+
+## Staging und Produktion
+
+Beide VMs nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml). Der Stack ist PostgreSQL, ein privates Upload-Volume, Keycloak und Watchtower. Es gibt keine Sample-Daten und keinen Dev-Login. Angelegt werden die vier Testnutzer `student`, `clerk`, `caretaker` und `caretaker2`. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Keycloak ist unter Port 8081 erreichbar, weil der Browser den Token-Endpunkt braucht. Die Admin-Oberfläche liegt in diesem Startmodus auf demselben Port.
+
+`SEEZEIT_TAG` steht in `compose.prod.yaml` sonst auf `staging`. Auf der Produktions-VM muss der Tag in `infrastructure/.env` stehen, sonst läuft dort dasselbe Image wie auf Staging. Die Datei liegt neben der Compose-Datei. Vorlage: [`infrastructure/.env.example`](../infrastructure/.env.example).
+
+Staging, nachdem der Merge nach `staging` die Images `:staging` veröffentlicht hat:
+
+```bash
+git clone https://github.com/Sybit-Education/AUME2026.git
+cd AUME2026
+git switch staging
+```
+
+`infrastructure/.env` mindestens:
+
+```bash
+SEEZEIT_TAG=staging
+KEYCLOAK_URL=http://staging-seezeit-portal.in.htwg-konstanz.de:8081
+KEYCLOAK_ISSUER_URI=http://staging-seezeit-portal.in.htwg-konstanz.de:8081/realms/seezeit
+KEYCLOAK_JWK_SET_URI=http://keycloak:8080/realms/seezeit/protocol/openid-connect/certs
+```
+
+`KEYCLOAK_URL` ist die Adresse, die der Browser für den Token-Endpunkt aufruft. `KEYCLOAK_ISSUER_URI` muss dieselbe Herkunft tragen, weil Keycloak sie in den Token schreibt. `KEYCLOAK_JWK_SET_URI` bleibt die Adresse im Compose-Netz. Danach:
+
+```bash
+docker compose -f infrastructure/compose.prod.yaml up -d
+```
+
+Der Realm erlaubt die Anmeldung aus dem Browser bisher nur von `http://localhost` und `http://localhost:5173`. Vor dem ersten Start auf der VM die echte Seitenherkunft in `infrastructure/keycloak/seezeit-realm.json` unter `webOrigins` eintragen, zum Beispiel `http://staging-seezeit-portal.in.htwg-konstanz.de`. Keycloak übernimmt die Datei beim ersten Import. Ein späteres Ändern ersetzt einen schon importierten Realm nicht; dafür den Keycloak-Container neu anlegen. Keycloak speichert seinen Datenstand nur im Container, nicht in einem Volume.
+
+Ein Push nach `main` veröffentlicht kein Image. Ein GitHub-Release mit Tag `v*` veröffentlicht den Versionstag. Ein Pre-Release, also der RC, veröffentlicht nur diesen Tag und nicht `latest`. Die Produktion setzt `SEEZEIT_TAG` auf genau diesen Tag, zum Beispiel `v1.2.0-rc.1`, und `KEYCLOAK_URL` auf `http://seezeit-portal.in.htwg-konstanz.de:8081`. Watchtower zieht einen neuen Digest desselben Tags, wechselt den Tag aber nicht. Der Sprung von `v1.2.0-rc.1` auf `v1.2.0` ist eine Änderung von `SEEZEIT_TAG` in `infrastructure/.env` und ein erneutes `up -d`. Der wöchentliche Rebuild baut nur das neueste Release, das kein Pre-Release ist. Ein RC bleibt deshalb auf dem Digest, mit dem er veröffentlicht wurde.

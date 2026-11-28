@@ -45,6 +45,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose -f infrastructure/compose.develop.yaml config
       - run: docker compose -f infrastructure/compose.prod.yaml config
+      - run: docker compose -f infrastructure/compose.develop.yaml -f infrastructure/compose.localbuild.yaml --profile localbuild config
+      - run: docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml --profile localbuild config
       - run: docker build frontend
       - run: docker build backend
 
