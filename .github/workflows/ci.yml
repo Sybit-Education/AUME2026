@@ -49,6 +49,7 @@ jobs:
       - run: docker compose -f infrastructure/compose.prod.yaml -f infrastructure/compose.localbuild.yaml -f infrastructure/compose.keycloak-local.yaml --profile localbuild config
       - run: docker build frontend
       - run: docker build backend
+      - run: python3 -m unittest discover -s infrastructure/checks -p "test_*.py"
 
   ci:
     name: CI

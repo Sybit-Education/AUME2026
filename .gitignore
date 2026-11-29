@@ -8,3 +8,4 @@
 !/devdata/db/.gitkeep
 /infrastructure/develop-vm.env
 /infrastructure/.env
+/infrastructure/keycloak/seezeit-realm.json

@@ -189,4 +189,10 @@ Der Alltag ohne Zusatzsetup ist der Dev-Server oben, nicht Compose. Compose bild
 docker compose -f infrastructure/compose.develop.yaml up -d
 ```
 
-`compose.develop.yaml` zieht die Images mit dem Tag `develop`, startet das Profil `dev` und braucht kein Keycloak und kein PostgreSQL. Der Backend-Container löscht dabei die H2-Datei unter `devdata/db`, damit neue Sample-Daten geladen werden. Der lokale Dev-Server oben behält diese Datei über einen Neustart. `compose.prod.yaml` ist der Stack für Staging und Produktion: PostgreSQL, Keycloak und die vier Testnutzer. Der Image-Tag kommt über `SEEZEIT_TAG`. Images aus diesem Checkout baut `infrastructure/compose.localbuild.yaml` mit `--profile localbuild`; der Ablauf steht in [docs/deployment.md](docs/deployment.md).
+`compose.develop.yaml` zieht die Images mit dem Tag `develop`, startet das Profil `dev` und braucht kein Keycloak und kein PostgreSQL. Der Backend-Container löscht dabei die H2-Datei unter `devdata/db`, damit neue Sample-Daten geladen werden. Der lokale Dev-Server oben behält diese Datei über einen Neustart. `compose.prod.yaml` ist der Stack für Staging und Produktion: PostgreSQL, einen privaten SeaweedFS-Bucket, Keycloak und die vier Testnutzer. Der Image-Tag kommt über `SEEZEIT_TAG`. Images aus diesem Checkout baut `infrastructure/compose.localbuild.yaml` mit `--profile localbuild`; der Ablauf steht in [docs/deployment.md](docs/deployment.md).
+
+## Anhänge und Speicher
+
+Lokal und auf der Develop-/Test-VM verwendet das Profil `dev` weiter `devdata/uploads`; dort läuft kein zusätzlicher Objektspeicher. Im Profil `prod` liegen die Bytes in SeaweedFS, Metadaten und UUID-Speicher-Schlüssel in PostgreSQL. Gelesen wird ausschließlich über die bestehenden Backend-Berechtigungsprüfungen.
+
+Im Prod-Stack werden ein kryptographisch zufälliger S3-Schlüssel beim ersten Start erzeugt und in einem persistenten Volume gespeichert. Weitere Starts verwenden denselben Schlüssel. Einrichtung, lokale Prüfung und Backups beschreibt [Deployment](docs/deployment.md#private-anhangsablage).

@@ -9,16 +9,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Legt Metadaten in attachments ab und die Bytes im Entwicklungsordner. */
+/** Legt Metadaten in attachments ab und die Bytes im privaten Speicher. */
 @Service
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Transactional(readOnly = true)
 public class AttachmentService {
     private final AttachmentRepository attachments;
-    private final FileAttachmentStorage storage;
+    private final AttachmentStorage storage;
     private final AppUserService users;
 
-    public AttachmentService(AttachmentRepository attachments, FileAttachmentStorage storage, AppUserService users) {
+    public AttachmentService(AttachmentRepository attachments, AttachmentStorage storage, AppUserService users) {
         this.attachments = attachments;
         this.storage = storage;
         this.users = users;
