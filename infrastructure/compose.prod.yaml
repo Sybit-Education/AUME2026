@@ -37,8 +37,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SEEZEIT_DB_PASSWORD:-seezeit}
       S3_ENDPOINT: http://seaweedfs:8333
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/seezeit}
-      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/seezeit/protocol/openid-connect/certs}
-      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-seezeit-api}
+      OIDC_JWK_SET_URI: ${OIDC_JWK_SET_URI:-${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/seezeit/protocol/openid-connect/certs}}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-${KEYCLOAK_AUDIENCE:-seezeit-api}}
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-${KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/seezeit}}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-http://localhost:8081}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-seezeit}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-seezeit-frontend}

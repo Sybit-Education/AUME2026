@@ -122,11 +122,11 @@ Für die beispielhafte Kontrollübersicht:
 
 Die vier Anwendungsnutzer `student`, `caretaker`, `caretaker2` und `clerk` bleiben die gemeinsame Entwicklungsbasis. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Ein zusätzlich gespeicherter Nutzer erhält dadurch noch kein Keycloak-Konto. `caretaker3` und `clerk2` bleiben Stammdaten ohne Konto. Weitere Zugriffskonstellationen lassen sich gezielt in Tests aufbauen. Keine echten Personen- oder Zugangsdaten als Beispieldaten einchecken.
 
-Für ein Feature keine eigene Anmeldung oder Token-Verarbeitung einführen. Außerhalb von `dev` wird die Identität über Keycloak verifiziert; Anwendungsrollen bleiben in der Datenbank. Änderungen an diesem Zusammenspiel betreffen die gemeinsame Architektur.
+Für ein Feature keine eigene Anmeldung oder Token-Verarbeitung einführen. Außerhalb von `dev` prüft das Backend JWT-Access-Tokens über Issuer, Audience und JWKS. Anwendungsrollen kommen aus der Datenbank. Änderungen an diesem Zusammenspiel betreffen die gemeinsame Architektur.
 
 ### Keycloak
 
-Keycloak gilt außerhalb von `dev`. Das Profil `dev` schaltet die Fachdaten und den Mock-Login ein und braucht kein Keycloak. In den anderen Profilen sendet das Frontend Anmeldename und Passwort an den Token-Endpunkt von Keycloak. `GET /api/auth/config` liefert die öffentlichen Anmeldeeinstellungen. Folgende Umgebungsvariablen sind dort erforderlich:
+Keycloak gilt außerhalb von `dev`. Das Profil `dev` schaltet die Fachdaten und den Mock-Login ein und braucht kein Keycloak. In den anderen Profilen sendet das Frontend Anmeldename und Passwort an den Token-Endpunkt von Keycloak. `GET /api/auth/config` liefert die öffentlichen Anmeldeeinstellungen. Die Browser-Anmeldung und die Standardwerte für die Tokenprüfung verwenden folgende Umgebungsvariablen:
 
 | Variable | Beispiel |
 | --- | --- |
@@ -137,7 +137,7 @@ Keycloak gilt außerhalb von `dev`. Das Profil `dev` schaltet die Fachdaten und 
 | `KEYCLOAK_JWK_SET_URI` | `https://identity.example.org/realms/seezeit/protocol/openid-connect/certs` |
 | `KEYCLOAK_AUDIENCE` | `seezeit-api` |
 
-Der Keycloak-Client muss öffentlich sein und Direct Access Grants erlauben. Ein Audience-Mapper muss `seezeit-api` in die Access-Token aufnehmen. Der Issuer samt Discovery- und JWKS-Endpunkten muss vom Backend erreichbar sein. Signatur, Issuer, Audience und Gültigkeitszeit werden geprüft. Weitere Details zur Rückkehr auf die angeforderte Seite stehen in der [Routing-Anleitung](frontend/ROUTING.md#anmeldung-und-rückkehr-zur-angeforderten-seite).
+Der Keycloak-Client muss öffentlich sein und Direct Access Grants erlauben. Ein Audience-Mapper muss `seezeit-api` in die Access-Token aufnehmen. Der JWKS-Endpunkt muss vom Backend erreichbar sein. Signatur, Issuer, Audience und Gültigkeitszeit werden geprüft. Für einen anderen Token-Aussteller lassen sich die drei Prüfwerte mit `OIDC_ISSUER_URI`, `OIDC_AUDIENCE` und `OIDC_JWK_SET_URI` überschreiben. Die Einrichtung steht in der [Deployment-Anleitung](docs/deployment.md#anderen-token-aussteller-anbinden). Weitere Details zur Rückkehr auf die angeforderte Seite stehen in der [Routing-Anleitung](frontend/ROUTING.md#anmeldung-und-rückkehr-zur-angeforderten-seite).
 
 Ein verifiziertes Token wird über `(identity_issuer, identity_subject)` einem bereits angelegten Anwendungsnutzer zugeordnet. Diese Zuordnung und die Rollen müssen durch einen vertrauenswürdigen Provisionierungsprozess gesetzt werden; unbekannte Identitäten erhalten keinen Zugriff. Token-Rollen werden nicht als Anwendungsberechtigungen übernommen. Im Profil `dev` verknüpft `SampleData` die vier Mock-Nutzer. Im Profil `prod` legt `ProdTestUsers` diese vier Nutzer und die fünf öffentlichen Wohnanlagen an, ohne Sample-WGs. ADR-0006 bleibt ein Vorschlag.
 
