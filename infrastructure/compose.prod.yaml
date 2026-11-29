@@ -34,7 +34,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/seezeit
       SPRING_DATASOURCE_USERNAME: seezeit
-      SPRING_DATASOURCE_PASSWORD: seezeit
+      SPRING_DATASOURCE_PASSWORD: ${SEEZEIT_DB_PASSWORD:-seezeit}
       S3_ENDPOINT: http://seaweedfs:8333
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/seezeit}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/seezeit/protocol/openid-connect/certs}
@@ -93,7 +93,7 @@ services:
     environment:
       POSTGRES_DB: seezeit
       POSTGRES_USER: seezeit
-      POSTGRES_PASSWORD: seezeit
+      POSTGRES_PASSWORD: ${SEEZEIT_DB_PASSWORD:-seezeit}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -104,10 +104,18 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start-dev", "--import-realm"]
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        if [ ! -f /opt/keycloak/data/import/seezeit-realm.json ]; then
+          echo 'seezeit-realm.json fehlt. Vorlage kopieren: cp infrastructure/keycloak/seezeit-realm.json.example infrastructure/keycloak/seezeit-realm.json' >&2
+          exit 1
+        fi
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
     restart: unless-stopped
     volumes:
       # :z setzt das SELinux-Label für Podman. Docker ignoriert die Option.
+      # Die Datei entsteht durch Kopieren der Vorlage. Ohne sie startet Keycloak nicht.
       - ./keycloak/seezeit-realm.json:/opt/keycloak/data/import/seezeit-realm.json:ro,z
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin

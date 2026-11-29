@@ -54,7 +54,10 @@ def main():
             raise RuntimeError('Backend did not become ready within 180 seconds')
         time.sleep(2)
 
-    realm = json.loads((root / 'infrastructure/keycloak/seezeit-realm.json').read_text())
+    realm_file = root / 'infrastructure/keycloak/seezeit-realm.json'
+    if not realm_file.is_file():
+        raise RuntimeError('Copy infrastructure/keycloak/seezeit-realm.json.example to seezeit-realm.json')
+    realm = json.loads(realm_file.read_text())
 
     def token(username):
         user = next(user for user in realm['users'] if user['username'] == username)
