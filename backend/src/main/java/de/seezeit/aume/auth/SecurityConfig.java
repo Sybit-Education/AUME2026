@@ -68,7 +68,7 @@ public class SecurityConfig {
                 .anyRequest().denyAll())
             .logout(logout -> logout.logoutUrl("/api/auth/logout").deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)));
-        // Tests supply a JwtDecoder. A local dev server does not, and does not need Keycloak.
+        // Tests supply a JwtDecoder. A local dev server does not, and does not need an identity provider.
         if (decoders.getIfAvailable() != null) {
             http.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)));
         }
@@ -103,9 +103,9 @@ public class SecurityConfig {
     @Bean
     @Profile("!dev")
     @ConditionalOnMissingBean(JwtDecoder.class)
-    JwtDecoder jwtDecoder(@Value("${KEYCLOAK_JWK_SET_URI}") String jwkSetUri,
-            @Value("${KEYCLOAK_ISSUER_URI}") String issuer,
-            @Value("${KEYCLOAK_AUDIENCE}") String audience) {
+    JwtDecoder jwtDecoder(@Value("${aume.auth.jwt.jwk-set-uri}") String jwkSetUri,
+            @Value("${aume.auth.jwt.issuer-uri}") String issuer,
+            @Value("${aume.auth.jwt.audience}") String audience) {
         var decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
         decoder.setJwtValidator(tokenValidator(issuer, audience));
         return decoder;

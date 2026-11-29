@@ -132,3 +132,19 @@ docker compose -f infrastructure/compose.prod.yaml up -d
 Der Realm erlaubt die Seiten `http://seezeit-portal.in.htwg-konstanz.de`, `https://seezeit-portal.in.htwg-konstanz.de`, `http://staging-seezeit-portal.in.htwg-konstanz.de` und `https://staging-seezeit-portal.in.htwg-konstanz.de`, dazu die lokalen Herkünfte. Keycloak übernimmt die Datei beim ersten Import. Ein späteres Ändern ersetzt einen schon importierten Realm nicht; dafür den Keycloak-Container neu anlegen. Keycloak speichert seinen Datenstand nur im Container, nicht in einem Volume.
 
 Ein Push nach `main` veröffentlicht kein Image. Ein GitHub-Release mit Tag `v*` veröffentlicht den Versionstag. Ein Pre-Release, also der RC, veröffentlicht nur diesen Tag und nicht `latest`. Die Produktion setzt `SEEZEIT_TAG` auf genau diesen Tag, zum Beispiel `v1.2.0-rc.1`, und `KEYCLOAK_URL` auf `http://seezeit-portal.in.htwg-konstanz.de`. Watchtower zieht einen neuen Digest desselben Tags, wechselt den Tag aber nicht. Der Sprung von `v1.2.0-rc.1` auf `v1.2.0` ist eine Änderung von `SEEZEIT_TAG` in `infrastructure/.env` und ein erneutes `up -d`. Der wöchentliche Rebuild baut nur das neueste Release, das kein Pre-Release ist. Ein RC bleibt deshalb auf dem Digest, mit dem er veröffentlicht wurde.
+
+### Anderen Token-Aussteller anbinden
+
+Das Backend prüft die Signatur von JWT-Access-Tokens über einen JWKS-Endpunkt sowie Issuer, Audience und Gültigkeitszeit. Keycloak bleibt der Standard für die Browser-Anmeldung im Rahmen von [ADR-0006](architektur/adr/0006-centralize-authentication-and-enforce-scoped-authorization.md).
+
+Für einen anderen Aussteller alle drei Werte in `infrastructure/.env` setzen oder beim direkten Backend-Start als Umgebungsvariablen übergeben.
+
+```dotenv
+OIDC_ISSUER_URI=https://login.example.org/tenant
+OIDC_AUDIENCE=seezeit-api
+OIDC_JWK_SET_URI=https://login.example.org/tenant/jwks
+```
+
+Der Issuer muss exakt dem `iss`-Claim entsprechen und die Audience im `aud`-Claim stehen. Der JWKS-Endpunkt muss vom Backend aus erreichbar sein und den öffentlichen RS256-Signaturschlüssel liefern. Nach dem Neustart akzeptiert das Backend den neu konfigurierten Issuer. Fehlt ein `OIDC_*`-Wert, greift der entsprechende bestehende `KEYCLOAK_*`-Wert.
+
+Zum Prüfen einen Access-Token des neuen Ausstellers als `Authorization: Bearer …` an `GET /api/me` senden. Der Nutzer muss mit seinem Paar aus `iss` und `sub` in der Anwendungsdatenbank verknüpft sein. Die Rollen kommen aus der Datenbank. Die drei Variablen konfigurieren die API-Prüfung. Der Browser-Login verwendet weiterhin seine separaten Keycloak-Einstellungen. In `dev` steht der Mock-Login ohne externen Anbieter bereit.
