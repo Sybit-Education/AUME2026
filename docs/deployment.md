@@ -1,6 +1,6 @@
 # Deployment
 
-Frontend und Backend werden als Images veröffentlicht. Die Develop-VM zieht sie mit [Watchtower](https://github.com/nicholas-fedor/watchtower). Staging und Produktion warten auf den produktionsreifen Compose-Stack.
+Frontend und Backend werden als Images veröffentlicht. Die VMs ziehen sie mit [Watchtower](https://github.com/nicholas-fedor/watchtower).
 
 ## Images
 
@@ -21,11 +21,22 @@ Frontend und Backend werden als Images veröffentlicht. Die Develop-VM zieht sie
 
 `develop`, `staging` und `main` verlangen einen Merge Request mit grünem Check `CI`. Ein roter Test wird nicht veröffentlicht. `latest` ist nur der Alias des aktuellen Release. Die Produktion hängt nicht daran.
 
-[`.github/workflows/rebuild-release.yml`](../.github/workflows/rebuild-release.yml) baut montags um 04:00 UTC das neueste veröffentlichte `v*`-Release erneut und schiebt denselben Versionstag plus `latest`. Der Git-Tag bleibt liegen. Ohne Release endet der Lauf erfolgreich. Der Zeitplan läuft erst, wenn die Datei auf `main` liegt. Manuell starten geht über *Run workflow*.
+[`.github/workflows/rebuild-release.yml`](../.github/workflows/rebuild-release.yml) baut montags um 04:00 UTC zwei Stände neu. Das neueste veröffentlichte `v*`-Release, das kein Pre-Release ist, wird erneut gebaut und auf denselben Versionstag plus `latest` geschoben. Der Git-Tag bleibt liegen. Zusätzlich wird der Branch `staging` gebaut und auf den Tag `staging` geschoben. `develop` bleibt außen vor. Fehlt ein Release oder der Branch, endet dieser Teil erfolgreich. Der Zeitplan läuft erst, wenn die Datei auf `main` liegt. Manuell starten geht über *Run workflow*.
 
 ## VM einrichten
 
-Jede VM bekommt dieselben Pakete. Docker und Compose v2 installieren und den Benutzer in die Gruppe `docker` aufnehmen:
+Jede VM bekommt dieselben Pakete, bevor der erste Stack startet. Zuerst Ubuntu und Docker auf den aktuellen Stand bringen. Unattended-upgrades zieht diese Pakete danach weiter:
+
+```bash
+sudo apt-get update
+sudo apt-get upgrade -y
+sudo apt-get install -y unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+Wenn `/var/run/reboot-required` existiert, neu starten, bevor Docker installiert wird.
+
+Docker und Compose v2 installieren und den Benutzer in die Gruppe `docker` aufnehmen:
 
 ```bash
 sudo apt-get update
@@ -40,6 +51,19 @@ Docker Compose ist der Start. Host-Dateien und Host-Verzeichnisse hängen mit de
 ## Develop-VM
 
 Die VM steht im Hochschulnetz, nicht im öffentlichen Internet. Ports 80 und 8080 bleiben auf das VPN beschränkt.
+
+```mermaid
+flowchart LR
+  user[Entwickler im VPN]
+  subgraph testVm [Test-VM]
+    frontend[Frontend]
+    backend[Backend]
+    watchtower["Watchtower<br/>(updates)"]
+  end
+  user -->|":80"| frontend
+  frontend -->|"/api"| backend
+  backend ~~~ watchtower
+```
 
 Nach grünem Publish auf `develop`:
 
@@ -65,7 +89,7 @@ Das Token gilt nur für dieses Repository, Berechtigung Contents: Read and write
 
 Prüfung: `http://<vm>/` und `http://<vm>/api/auth/config`. Die Config-Antwort ist `{"mode":"dev"}`. Anmeldung über das Dropdown als `student`, `caretaker`, `caretaker2` oder `clerk`.
 
-Watchtower ersetzt nur Container mit dem Label `com.centurylinklabs.watchtower.enable=true`, etwa alle fünf Minuten nach einem neuen `develop`-Digest. Eine Änderung an der Compose-Datei braucht auf der VM `git pull` und dasselbe `up -d`. Sofort ziehen:
+Image-Updates stehen unter [Updates](#updates). Eine Änderung an der Compose-Datei braucht auf der VM `git pull` und dasselbe `up -d`. Sofort ziehen:
 
 ```bash
 docker compose -f infrastructure/compose.develop.yaml run --rm watchtower --run-once
@@ -102,7 +126,26 @@ Der Prozess bleibt im Vordergrund. Beim Beenden der Shell hält Compose die Cont
 
 ## Staging und Produktion
 
-Beide VMs nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml). Der Stack umfasst PostgreSQL, SeaweedFS mit privatem Datenvolume, Keycloak und Watchtower. Der Initialisierungsdienst erzeugt den Zugang zur Anhangsablage vor dem Start von SeaweedFS. Es gibt keine Sample-WGs und keinen Dev-Login. Angelegt werden die vier Testnutzer `student`, `clerk`, `caretaker` und `caretaker2`, dazu die fünf öffentlichen Wohnanlagen Sonnenbühl West I, Sonnenbühl West II, Sonnenbühl Ost Hochhaus, Sonnenbühl Ost Gruppenhäuser und Jungerhalde. Die Testnutzer hängen an Sonnenbühl West I. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Das Frontend-Image ist Caddy. Es liefert die Oberfläche aus und leitet `/api/` an das Backend. Auf Staging und Produktion sind nur Port 80 und 443 offen. Dort gehen `/realms/`, `/resources/`, `/admin/` und `/js/` an Keycloak, und der Browser bleibt auf derselben Herkunft. Port 80 leitet nicht auf 443 um. Die Develop-VM veröffentlicht nur Port 80. Der lokale Build veröffentlicht den Frontend-Port aus `SEEZEIT_HTTP_PORT` und Keycloak weiter auf 8081.
+Beide VMs nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml). Der Stack umfasst PostgreSQL, SeaweedFS mit privatem Datenvolume, Keycloak und Watchtower. Der Initialisierungsdienst erzeugt den Zugang zur Anhangsablage vor dem Start von SeaweedFS. Es gibt keine Sample-WGs und keinen Dev-Login. Angelegt werden die vier Testnutzer `student`, `clerk`, `caretaker` und `caretaker2`, dazu die fünf öffentlichen Wohnanlagen Sonnenbühl West I, Sonnenbühl West II, Sonnenbühl Ost Hochhaus, Sonnenbühl Ost Gruppenhäuser und Jungerhalde. Die Testnutzer hängen an Sonnenbühl West I. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Das Frontend-Image ist Caddy. Es liefert die Oberfläche aus und leitet `/api/` an das Backend. Auf Staging und Produktion sind nur Port 80 und 443 offen. Dort geht nur `/realms/seezeit/` an Keycloak, also der Token-Endpunkt des Logins. `/admin`, andere Realms, `/resources` und `/js` sind von außen nicht erreichbar. Der Browser bleibt auf derselben Herkunft. Port 80 leitet nicht auf 443 um. Die Develop-VM veröffentlicht nur Port 80. Der lokale Build veröffentlicht den Frontend-Port aus `SEEZEIT_HTTP_PORT` und Keycloak weiter auf 8081.
+
+```mermaid
+flowchart LR
+  user[Nutzer von außen]
+  subgraph vm [Staging-VM und Prod-VM]
+    frontend[Frontend]
+    backend[Backend]
+    keycloak[Keycloak]
+    postgres[PostgreSQL]
+    seaweed[SeaweedFS]
+    watchtower["Watchtower<br/>(updates)"]
+  end
+  user -->|":80 und :443"| frontend
+  frontend -->|"/api"| backend
+  frontend -->|"/realms/seezeit"| keycloak
+  backend -->|Daten| postgres
+  backend -->|Anhänge| seaweed
+  seaweed ~~~ watchtower
+```
 
 `SEEZEIT_TAG` steht in `compose.prod.yaml` sonst auf `staging`. Auf der Produktions-VM muss der Tag in `infrastructure/.env` stehen, sonst läuft dort dasselbe Image wie auf Staging. Die Datei liegt neben der Compose-Datei. Vorlage: [`infrastructure/.env.example`](../infrastructure/.env.example).
 
@@ -129,9 +172,45 @@ KEYCLOAK_JWK_SET_URI=http://keycloak:8080/realms/seezeit/protocol/openid-connect
 docker compose -f infrastructure/compose.prod.yaml up -d
 ```
 
-Der Realm erlaubt die Seiten `http://seezeit-portal.in.htwg-konstanz.de`, `https://seezeit-portal.in.htwg-konstanz.de`, `http://staging-seezeit-portal.in.htwg-konstanz.de` und `https://staging-seezeit-portal.in.htwg-konstanz.de`, dazu die lokalen Herkünfte. Keycloak übernimmt die Datei beim ersten Import. Ein späteres Ändern ersetzt einen schon importierten Realm nicht; dafür den Keycloak-Container neu anlegen. Keycloak speichert seinen Datenstand nur im Container, nicht in einem Volume.
+Der Realm erlaubt die Seiten `http://seezeit-portal.in.htwg-konstanz.de`, `https://seezeit-portal.in.htwg-konstanz.de`, `http://staging-seezeit-portal.in.htwg-konstanz.de` und `https://staging-seezeit-portal.in.htwg-konstanz.de`, dazu die lokalen Herkünfte. Keycloak hat keinen eigenen Datenbankcontainer. Der Datenstand liegt in der eingebauten Datei im Container. Ein neuer Container ist leer und importiert das gemountete Realm erneut. Sitzungen sind dann weg, die Konten kommen aus der Datei zurück. Es gibt keine Selbstregistrierung und keinen Passwort-Reset.
 
-Ein Push nach `main` veröffentlicht kein Image. Ein GitHub-Release mit Tag `v*` veröffentlicht den Versionstag. Ein Pre-Release, also der RC, veröffentlicht nur diesen Tag und nicht `latest`. Die Produktion setzt `SEEZEIT_TAG` auf genau diesen Tag, zum Beispiel `v1.2.0-rc.1`, und `KEYCLOAK_URL` auf `http://seezeit-portal.in.htwg-konstanz.de`. Watchtower zieht einen neuen Digest desselben Tags, wechselt den Tag aber nicht. Der Sprung von `v1.2.0-rc.1` auf `v1.2.0` ist eine Änderung von `SEEZEIT_TAG` in `infrastructure/.env` und ein erneutes `up -d`. Der wöchentliche Rebuild baut nur das neueste Release, das kein Pre-Release ist. Ein RC bleibt deshalb auf dem Digest, mit dem er veröffentlicht wurde.
+Die Vorlage [`infrastructure/keycloak/seezeit-realm.json.example`](../infrastructure/keycloak/seezeit-realm.json.example) enthält vorerst die bekannten Testpasswörter. Vor dem Start die Kopie anlegen. Ohne sie startet Keycloak nicht:
+
+```bash
+cp infrastructure/keycloak/seezeit-realm.json.example infrastructure/keycloak/seezeit-realm.json
+```
+
+Die Kopie wird nicht eingecheckt. Dieselbe Kopie braucht der lokale Prod-Stack.
+
+## Updates
+
+Das gilt für die Test-VM, Staging und Produktion. Die Pakete von Ubuntu und Docker sind beim Einrichten der VM schon auf unattended-upgrades gestellt. Watchtower zieht nur einen neuen Digest des Tags, den der Container schon verwendet. Er wechselt den Tag nicht und übernimmt keine Änderung an der Compose-Datei. Dafür auf der VM `git pull` und dasselbe `up -d`. `WATCHTOWER_ROLLING_RESTART` darf nicht gesetzt sein, sonst beendet sich Watchtower, weil das Frontend vom Backend abhängt.
+
+Welcher Digest neu entsteht, hängt von der VM ab:
+
+- Test-VM, Tag `develop`: ein Merge nach `develop` veröffentlicht den Tag. Watchtower zieht den Digest etwa alle fünf Minuten. Der wöchentliche Rebuild baut `develop` nicht neu.
+- Staging-VM, Tag `staging`: ein Merge nach `staging` veröffentlicht den Tag. Der wöchentliche Rebuild baut den Branch `staging` neu und schiebt denselben Tag. Watchtower zieht den Digest.
+- Produktion, Tag aus `SEEZEIT_TAG`: Watchtower zieht einen neuen Digest genau dieses Tags. Der wöchentliche Rebuild montags um 04:00 UTC baut das neueste veröffentlichte `v*`-Release, das kein Pre-Release ist, erneut und schiebt denselben Tag plus `latest`. Ein RC bleibt auf dem Digest, mit dem er veröffentlicht wurde. Der Sprung auf einen anderen Tag ist eine Änderung von `SEEZEIT_TAG` und ein erneutes `up -d`.
+
+Sofort ziehen. Test-VM:
+
+```bash
+docker compose -f infrastructure/compose.develop.yaml run --rm watchtower --run-once
+```
+
+Staging und Produktion:
+
+```bash
+docker compose -f infrastructure/compose.prod.yaml run --rm watchtower --run-once
+```
+
+## Staging und Produktion von außen
+
+Staging und Produktion werden von außen erreichbar. Die Test-VM bleibt im Hochschulnetz. Ein Faktor, kein zweiter. `staging-seezeit-portal.in.htwg-konstanz.de` muss auf die Staging-VM zeigen, `seezeit-portal.in.htwg-konstanz.de` auf die Prod-VM. Solange ein Name woanders hinzeigt, erreicht niemand von außen diese VM, und ein öffentliches Zertifikat auch nicht. Bis dahin bleibt Port 443 auf dem internen Zertifikat von Caddy, und der Port wird nach außen nicht freigegeben.
+
+Auf der Produktion pinnt `infrastructure/.env` den `SEEZEIT_TAG` auf den Pre-Release, dessen Frontend-Image den engen Keycloak-Pfad enthält. Staging nutzt den Tag `staging`. `SEEZEIT_DB_PASSWORD` und `KC_BOOTSTRAP_ADMIN_PASSWORD` bleiben leer, dann gelten die lokalen Defaults. `POSTGRES_PASSWORD` ändert ein schon initialisiertes Datenvolume nicht. `seaweed-data` und `attachment-secret` bleiben stehen, wenn das Datenvolume neu angelegt wird. Der Zugang zur Anhangsablage entsteht im Volume und gehört nicht in die `.env`.
+
+Prüfung von außen, auf beiden VMs: nur die Ports 80 und 443 antworten. `/admin` liefert nicht die Keycloak-Oberfläche. SSH, 8080, 8081 und 5432 sind nicht öffentlich.
 
 ## Private Anhangsablage
 
@@ -160,7 +239,7 @@ KEYCLOAK_ISSUER_URI=http://localhost:8090/realms/seezeit
 # Der Zugang zur Anhangsablage entsteht beim ersten Start.
 ```
 
-In den folgenden Befehlen ist `infrastructure/.env` diese lokale Testdatei. Für eine andere Datei den Pfad jeweils ersetzen. Docker Compose mit Buildx und Python 3 müssen installiert sein. Unter PowerShell die Docker-Befehle in eine Zeile schreiben und bei Bedarf `python` statt `python3` verwenden.
+Vorher die Realm-Vorlage nach `infrastructure/keycloak/seezeit-realm.json` kopieren, sonst startet Keycloak nicht. In den folgenden Befehlen ist `infrastructure/.env` diese lokale Testdatei. Für eine andere Datei den Pfad jeweils ersetzen. Docker Compose mit Buildx und Python 3 müssen installiert sein. Unter PowerShell die Docker-Befehle in eine Zeile schreiben und bei Bedarf `python` statt `python3` verwenden.
 
 ```bash
 docker compose --env-file infrastructure/.env \
