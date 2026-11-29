@@ -19,9 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Entwicklungs-Upload. Ohne Profil dev ist der Endpunkt nicht registriert. */
+/** Privater Upload mit Eigentümerprüfung beim Abruf, in dev und prod verfügbar. */
 @RestController
-@Profile("dev")
+@Profile({"dev", "prod"})
 public class AttachmentController {
     private final AttachmentService attachments;
 

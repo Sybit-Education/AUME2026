@@ -1,6 +1,6 @@
 package de.seezeit.aume.notification;
 
-import de.seezeit.aume.attachment.FileAttachmentStorage;
+import de.seezeit.aume.attachment.AttachmentStorage;
 import de.seezeit.aume.auth.AppUserService;
 import de.seezeit.aume.notification.InspectionNotificationEntity.Kind;
 import de.seezeit.aume.planning.InspectionAnnouncementEntity;
@@ -29,11 +29,11 @@ public class StudentNotificationService {
     private final NotificationRepository notifications;
     private final AppUserService users;
     private final ChecklistPdfService checklistPdfs;
-    private final Optional<FileAttachmentStorage> attachmentStorage;
+    private final Optional<AttachmentStorage> attachmentStorage;
     private final Clock clock;
 
     StudentNotificationService(NotificationRepository notifications, AppUserService users, ChecklistPdfService checklistPdfs,
-            Optional<FileAttachmentStorage> attachmentStorage,
+            Optional<AttachmentStorage> attachmentStorage,
             @Qualifier("inspectionNotificationClock") Clock clock) {
         this.notifications = notifications;
         this.users = users;
