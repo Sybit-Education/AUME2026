@@ -14,9 +14,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Anzeige eines Mangel-Fotos für alle, die für die Anlage zuständig sind (US-35). Nur im Profil {@code dev}. */
+/** Anzeige eines Mangel-Fotos für alle, die für die Anlage zuständig sind (US-35). Im Profil {@code dev} und {@code prod}. */
 @RestController
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PreAuthorize("hasAuthority('INSPECTION_PERFORM')")
 public class FindingPhotoController {
     private final FindingPhotoFileService photos;

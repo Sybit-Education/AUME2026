@@ -26,6 +26,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      s3-proxy:
+        condition: service_started
       keycloak:
         condition: service_healthy
     environment:
@@ -33,7 +35,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/seezeit
       SPRING_DATASOURCE_USERNAME: seezeit
       SPRING_DATASOURCE_PASSWORD: seezeit
-      AUME_STORAGE_LOCATION: /var/lib/seezeit/uploads
+      S3_ENDPOINT: http://seaweedfs:8333
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:8081/realms/seezeit}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/seezeit/protocol/openid-connect/certs}
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-seezeit-api}
@@ -41,9 +43,49 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-seezeit}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-seezeit-frontend}
     volumes:
-      - uploads:/var/lib/seezeit/uploads
+      - attachment-secret:/run/secrets/attachments:ro
+    networks:
+      - default
+      - storage
     labels:
       - com.centurylinklabs.watchtower.enable=true
+
+  attachment-secret-init:
+    image: alpine:3.23
+    entrypoint: ["/bin/sh", "/bootstrap/init-secret.sh"]
+    volumes:
+      - attachment-secret:/run/secrets/attachments
+      - ./seaweedfs/init-secret.sh:/bootstrap/init-secret.sh:ro,z
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    restart: unless-stopped
+    depends_on:
+      attachment-secret-init:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "/bootstrap/start.sh"]
+    volumes:
+      - seaweed-data:/data
+      - attachment-secret:/run/secrets/attachments:ro
+      - ./seaweedfs/start.sh:/bootstrap/start.sh:ro,z
+    networks:
+      - storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8888/readyz && wget -S -O /dev/null http://127.0.0.1:8334/ 2>&1 | grep -q '403 Forbidden'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  s3-proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+        restart: true
+    # Share loopback with SeaweedFS and allow network peers to reach only S3.
+    network_mode: service:seaweedfs
+    command: ["caddy", "reverse-proxy", "--from", "http://:8333", "--to", "http://127.0.0.1:8334"]
 
   postgres:
     image: postgres:16-alpine
@@ -94,6 +136,11 @@ services:
 
 volumes:
   postgres-data:
-  uploads:
+  seaweed-data:
+  attachment-secret:
   caddy-data:
   caddy-config:
+
+networks:
+  storage:
+    internal: true
