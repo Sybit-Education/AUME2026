@@ -14,8 +14,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 /** Schreibt Entwicklungsdateien nach devdata/uploads. Der Dateiname ist ein zufälliger Schlüssel. */
 @Component
-@Profile({"dev", "prod"})
-public class FileAttachmentStorage {
+@Profile("dev & !prod")
+public class FileAttachmentStorage implements AttachmentStorage {
     private final Path root;
 
     public FileAttachmentStorage(@Value("${aume.storage.location}") String location) {
@@ -47,10 +47,7 @@ public class FileAttachmentStorage {
     }
 
     private Path resolve(String storageKey) {
-        var key = UUID.fromString(storageKey).toString();
-        if (!key.equals(storageKey)) {
-            throw new IllegalArgumentException("Invalid storage key");
-        }
+        var key = StorageKeys.validate(storageKey);
         var path = root.resolve(key).normalize();
         if (!path.startsWith(root)) {
             throw new IllegalArgumentException("Invalid storage key");

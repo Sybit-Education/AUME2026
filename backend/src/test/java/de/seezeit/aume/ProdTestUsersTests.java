@@ -39,7 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:h2:mem:aume-prod-users;DB_CLOSE_DELAY=-1;MODE=PostgreSQL",
-    "spring.datasource.driver-class-name=org.h2.Driver"
+    "spring.datasource.driver-class-name=org.h2.Driver",
+    "S3_ACCESS_KEY=test-backend", "S3_SECRET_KEY=test-secret-password"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("prod")

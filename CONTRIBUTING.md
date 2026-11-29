@@ -395,3 +395,9 @@ Vor der Integration die aktuelle Definition of Done abgleichen: Code Review, erf
 - [ ] Betroffene Konfiguration, Feature-Dokumentation und README sind aktuell.
 - [ ] Betroffene Dateien unter `docs/architektur/` sind an den geänderten Anwendungscode angepasst.
 - [ ] Der Merge Request nach `develop` ist nachvollziehbar beschrieben und zur Prüfung bereit.
+
+## Private Anhänge
+
+Fachservices hängen von `AttachmentStorage` ab, nicht von `FileAttachmentStorage` oder dem S3-Client. `dev` verwendet das Dateisystem unter `devdata/uploads`, `prod` den privaten SeaweedFS-Bucket. UUID-Schlüssel und Metadaten bleiben in der Datenbank. Vor `storage.load(...)` immer die vorhandene fachliche Berechtigung prüfen; Speicher-Schlüssel sind keine Zugriffsberechtigung. Keine öffentlichen oder vorsignierten Objekt-URLs in DTOs aufnehmen.
+
+Die bestehenden Eigentümer-, Mangel-Foto- und Nachrichtenprüfungen gelten unabhängig vom Adapter. Für neue Dateiarten dieselbe Trennung zwischen fachlicher Freigabe und Bytespeicherung einhalten. Betriebsvariablen, der lokale Prod-Check und Hinweise zu Altdateien stehen in [docs/deployment.md](docs/deployment.md#private-anhangsablage).
