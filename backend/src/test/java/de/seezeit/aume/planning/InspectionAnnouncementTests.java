@@ -67,7 +67,7 @@ class InspectionAnnouncementTests {
         mvc.perform(get(PATH + "/" + id + "/announcement-draft").session(login("clerk")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.residenceName").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.flatCount").value(2))
+            .andExpect(jsonPath("$.flatCount").value(3))
             .andExpect(jsonPath("$.channels[0]").value("IN_APP"))
             .andExpect(jsonPath("$.message", containsString("vom %s bis %s".formatted(german(day(10)), german(day(12))))))
             .andExpect(jsonPath("$.message", containsString("zwischen 09:00 und 16:00 Uhr")))
@@ -82,7 +82,7 @@ class InspectionAnnouncementTests {
             .andExpect(jsonPath("$.kind").value("ANNOUNCEMENT"))
             .andExpect(jsonPath("$.sentBy.name").value(users.findByUserKey("clerk").orElseThrow().getName()))
             .andExpect(jsonPath("$.residenceName").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.flatCount").value(2))
+            .andExpect(jsonPath("$.flatCount").value(3))
             .andExpect(jsonPath("$.channels[0]").value("IN_APP"))
             .andExpect(jsonPath("$.message").value("Eigener Text"))
             .andExpect(jsonPath("$.attachmentName").isEmpty());
@@ -185,8 +185,8 @@ class InspectionAnnouncementTests {
                 """, InspectionNotificationEntity.class)
             .setParameter("id", id).setParameter("kind", InspectionNotificationEntity.Kind.ANNOUNCEMENT)
             .getResultList();
-        assertThat(messages).hasSize(4);
-        assertThat(messages.subList(2, 4)).allSatisfy(message -> assertThat(message.getStartsOn()).isEqualTo(day(20)));
+        assertThat(messages).hasSize(6);
+        assertThat(messages.subList(3, 6)).allSatisfy(message -> assertThat(message.getStartsOn()).isEqualTo(day(20)));
     }
 
     @Test

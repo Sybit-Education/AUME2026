@@ -148,19 +148,20 @@ Anschließend http://localhost:5173 öffnen. `npm ci` ist nach einem frischen Ch
 
 ### Anmeldung und Testdaten
 
-Im expliziten `dev`-Profil legt das Backend eine H2-Datei unter `devdata/db` an, dazu die Wohnanlagen mit WGs und Zuständigkeiten sowie vier Mock-Nutzer. Die Datei bleibt über einen Neustart erhalten und wird nicht eingecheckt:
+Im Profil `dev` legt das Backend eine H2-Datei unter `devdata/db` an. Dieselben Sample-Daten, Wohnanlagen, WGs und Zuständigkeiten legt das Profil `prod` in PostgreSQL an. Die lokale Datei bleibt über einen Neustart erhalten und wird nicht eingecheckt:
 
 | Nutzer | Rolle | Berechtigung |
 | --- | --- | --- |
 | `student` | `STUDENT` | `GREETING_READ`, `INFO_PAGE_READ`, `CHECKLIST_READ`, `WG_MEMBERSHIP` |
+| `student2` | `STUDENT` | wie `student` |
 | `caretaker` | `CARETAKER` | `RESIDENCE_READ`, `INSPECTION_PERIOD_RESPOND`, `INSPECTION_PERFORM`, `INSPECTION_OVERVIEW_READ` |
 | `caretaker2` | `CARETAKER` | wie `caretaker` |
 | `clerk` | `CLERK` | `RESIDENCE_READ`, `RESIDENCE_ASSIGN_STAFF`, `INSPECTION_PLAN`, `INFO_PAGE_READ`, `INFO_PAGE_EDIT`, `STANDARDS_VIEW`, `CLERK_INSPECTION_OVERVIEW_READ` |
 
-`clerk` ist Sonnenbühl West I und Egg zugeordnet, nicht Petershausen. `caretaker` betreut Sonnenbühl West I; `caretaker2` betreut Petershausen und vertritt Sonnenbühl West I. Damit lässt sich prüfen, dass die Objektbetreuung nur Kontrollen ihrer betreuten und vertretenen Anlagen sieht (US-03). Weitere Nutzer in `SampleData` (`caretaker3`, `clerk2`) sind nur Stammdaten ohne Mock-Anmeldung. Zusätzlich zu diesen drei Szenario-Anlagen liegen die öffentlichen Anlagen Sonnenbühl West II, Sonnenbühl Ost Hochhaus, Sonnenbühl Ost Gruppenhäuser und Jungerhalde ohne WGs und ohne Zuständigkeit vor. Dieselben fünf öffentlichen Namen legt `ProdTestUsers` an; die vier Testnutzer hängen an Sonnenbühl West I.
+`clerk` ist Sonnenbühl West I, Europahaus und Petershauser Straße zugeordnet, nicht Petershausen. `caretaker` („Objektbetreuer“) betreut Sonnenbühl West I und Petershauser Straße; `caretaker2` („Objektbetreuer (Vertretung)“) betreut Petershausen und Europahaus und vertritt Sonnenbühl West I. Damit lässt sich prüfen, dass die Objektbetreuung nur Kontrollen ihrer betreuten und vertretenen Anlagen sieht (US-03). Petershauser Straße hat WGs und keine offenen Kontrollen. Europahaus hat einen offenen Gegenvorschlag. Weitere Nutzer in `SampleData` (`clerk2`) sind nur Stammdaten ohne Mock-Anmeldung. Zusätzlich liegen die öffentlichen Anlagen Sonnenbühl West II, Sonnenbühl Ost Hochhaus, Sonnenbühl Ost Gruppenhäuser und Jungerhalde ohne WGs und ohne Zuständigkeit vor.
 
 
-Das Frontend unter http://localhost:5173 zeigt im Profil `dev` unter dem Anmeldeformular den Dev-Login: eine Linie, ein Dropdown der vier Mock-Nutzer und den Button. Darunter steht, dass dieser Login nur im Dev-Modus verfügbar ist. Die Auswahl erstellt eine serverseitige Sitzung. Neuladen erhält die Anmeldung; „Abmelden“ beendet die Sitzung. Keycloak ist dafür nicht nötig. Der Vite-Dev-Server leitet `/api` an Port 8080 weiter.
+Das Frontend unter http://localhost:5173 zeigt im Profil `dev` unter dem Anmeldeformular den Dev-Login: eine Linie, ein Dropdown der Mock-Nutzer und den Button. Darunter steht, dass dieser Login nur im Dev-Modus verfügbar ist. Die Auswahl erstellt eine serverseitige Sitzung. Neuladen erhält die Anmeldung; „Abmelden“ beendet die Sitzung. Keycloak ist dafür nicht nötig. Der Vite-Dev-Server leitet `/api` an Port 8080 weiter.
 
 Außerhalb von `dev` erfolgt die Anmeldung mit Anmeldename und Passwort über Keycloak. `student` öffnet die Studierenden-Ansicht. `sachbearbeiter` ist der Anwendungsnutzer `clerk`. `objektbetreuer` ist `caretaker`. `objektbetreuer2` ist `caretaker2`.
 

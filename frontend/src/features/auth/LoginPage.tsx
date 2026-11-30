@@ -6,7 +6,7 @@ import { safeReturnTo } from '@/lib/auth/returnTo'
 import { errorKey, type ErrorKey } from '@/lib/errors'
 import './login.css'
 
-const devUsers = ['student', 'caretaker', 'caretaker2', 'clerk'] as const
+const devUsers = ['student', 'student2', 'caretaker', 'caretaker2', 'clerk'] as const
 
 export default function LoginPage() {
   const { t } = useTranslation()

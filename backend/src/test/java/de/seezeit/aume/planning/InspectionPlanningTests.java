@@ -68,10 +68,11 @@ class InspectionPlanningTests {
     void optionsShowOwnResidencesWithFlatCountAndDefaultCaretaker() throws Exception {
         mvc.perform(get(PATH + "/options").with(login("clerk")))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.residences[*].name").value(contains("Egg", "Sonnenbühl West I")))
-            .andExpect(jsonPath("$.residences[1].flatCount").value(2))
-            .andExpect(jsonPath("$.residences[1].caretakerId").value(userId("caretaker").intValue()))
-            .andExpect(jsonPath("$.residences[1].flatsWithOpenInspection").isEmpty())
+            .andExpect(jsonPath("$.residences[*].name").value(contains(
+                "Europahaus", "Petershauser Straße", "Sonnenbühl West I")))
+            .andExpect(jsonPath("$.residences[2].flatCount").value(3))
+            .andExpect(jsonPath("$.residences[2].caretakerId").value(userId("caretaker").intValue()))
+            .andExpect(jsonPath("$.residences[2].flatsWithOpenInspection").isEmpty())
             .andExpect(jsonPath("$.residences[0].flatsWithOpenInspection").value(contains("E-12", "E-14")));
     }
 
@@ -81,7 +82,7 @@ class InspectionPlanningTests {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.status").value("WAITING_FOR_CARETAKER"))
             .andExpect(jsonPath("$.kind").value("REGULAR"))
-            .andExpect(jsonPath("$.flatCount").value(2));
+            .andExpect(jsonPath("$.flatCount").value(3));
         long id = id(created);
 
         mvc.perform(get(PATH + "/assigned").with(login("caretaker")))
@@ -137,10 +138,10 @@ class InspectionPlanningTests {
         entities.flush();
 
         mvc.perform(get(PATH + "/options").with(login("clerk")))
-            .andExpect(jsonPath("$.residences[1].flatsWithOpenInspection").value(contains("S-01")));
+            .andExpect(jsonPath("$.residences[2].flatsWithOpenInspection").value(contains("S-01")));
         propose(sonne(), day(10), day(12), userId("caretaker"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.flatCount").value(1));
+            .andExpect(jsonPath("$.flatCount").value(2));
         propose(sonne(), day(20), day(22), userId("caretaker"))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("no_flats_available"));
@@ -291,7 +292,7 @@ class InspectionPlanningTests {
     }
 
     @ParameterizedTest
-    @CsvSource({"PLANNED,1,1", "DRAFT,1,1", "FINALIZED,1,1", "PUBLISHED,0,2"})
+    @CsvSource({"PLANNED,1,2", "DRAFT,1,2", "FINALIZED,1,2", "PUBLISHED,0,3"})
     void onlyUnpublishedInspectionsCountAsOpen(InspectionEntity.Status status, int hinted, int planned) throws Exception {
         var inspection = new InspectionEntity(flats.findByResidenceIdAndLabel(sonne(), "S-01").orElseThrow(), null);
         inspection.setStatus(status);
@@ -299,7 +300,7 @@ class InspectionPlanningTests {
         entities.flush();
 
         mvc.perform(get(PATH + "/options").with(login("clerk")))
-            .andExpect(jsonPath("$.residences[1].flatsWithOpenInspection.length()").value(hinted));
+            .andExpect(jsonPath("$.residences[2].flatsWithOpenInspection.length()").value(hinted));
         propose(sonne(), day(10), day(12), userId("caretaker"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.flatCount").value(planned));
@@ -417,12 +418,12 @@ class InspectionPlanningTests {
 
         assertThat(periods.existsById(id)).isFalse();
         mvc.perform(get(PATH + "/options").with(login("clerk")))
-            .andExpect(jsonPath("$.residences[1].flatsWithOpenInspection").isEmpty());
+            .andExpect(jsonPath("$.residences[2].flatsWithOpenInspection").isEmpty());
         mvc.perform(get(PATH + "/assigned").with(login("caretaker")))
             .andExpect(jsonPath("$.content[*].id", not(hasItem((int) id))));
         propose(sonne(), day(10), day(12), userId("caretaker"))
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$.flatCount").value(2));
+            .andExpect(jsonPath("$.flatCount").value(3));
     }
 
     @Test

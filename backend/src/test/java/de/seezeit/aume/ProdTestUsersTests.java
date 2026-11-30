@@ -2,6 +2,7 @@ package de.seezeit.aume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
 import de.seezeit.aume.auth.DevAuthController;
+import de.seezeit.aume.residence.FlatRepository;
 import de.seezeit.aume.residence.ResidenceRepository;
 import de.seezeit.aume.user.RoleRepository;
 import de.seezeit.aume.user.StudentEntity;
@@ -31,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -80,22 +83,30 @@ class ProdTestUsersTests {
     @Autowired private UserRepository users;
     @Autowired private RoleRepository roles;
     @Autowired private ResidenceRepository residences;
+    @Autowired private FlatRepository flats;
     @Autowired private ApplicationContext context;
 
     @Test
-    void prodSeedsOnlyTheFourTestUsersAndKeycloak() throws Exception {
-        assertThat(context.getBeansOfType(SampleData.class)).isEmpty();
+    void prodLoadsTheSampleDataWithoutDevLogin() throws Exception {
+        assertThat(context.getBeansOfType(SampleData.class)).isNotEmpty();
         assertThat(context.getBeansOfType(DevAuthController.class)).isEmpty();
-        assertThat(users.count()).isEqualTo(4);
+        assertThat(users.findByUserKey("student2")).isPresent();
+        assertThat(users.findByUserKey("caretaker").orElseThrow().getIdentitySubject())
+            .isEqualTo("00000000-0000-4000-8000-000000000003");
+        assertThat(residences.findFirstByName("Egg")).isEmpty();
+        var europahaus = residences.findFirstByName("Europahaus").orElseThrow();
+        var petershauser = residences.findFirstByName("Petershauser Straße").orElseThrow();
+        assertThat(flats.findByResidenceIdAndLabel(europahaus.getId(), "E-12")).isPresent();
+        assertThat(flats.findByResidenceIdAndLabel(petershauser.getId(), "P-01")).isPresent();
         assertThat(residences.findAll()).extracting(residence -> residence.getName())
-            .containsExactlyInAnyOrderElementsOf(ResidenceMasterData.NAMES);
-        assertThat(users.findAll()).allSatisfy(user ->
-            assertThat(user.getResidence().getName()).isEqualTo("Sonnenbühl West I"));
+            .containsAll(ResidenceMasterData.NAMES);
         assertThat(users.findByUserKey("caretaker2").orElseThrow().getIdentitySubject())
             .isEqualTo("00000000-0000-4000-8000-000000000004");
         assertThat(users.findByUserKey("caretaker2").orElseThrow().getIdentityIssuer()).isNotEqualTo(ISSUER);
         mvc.perform(get("/api/auth/config")).andExpect(status().isOk())
             .andExpect(jsonPath("$.mode").value("keycloak"));
+        mvc.perform(post("/api/auth/dev-login").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"userKey\":\"student\"}")).andExpect(status().isUnauthorized());
     }
 
     @Test

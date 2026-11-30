@@ -47,8 +47,8 @@ class StudentSampleDataTests {
             where i.flat = :flat and i.round = 0 and p.startsOn = :startsOn and p.endsOn = :endsOn
             """, InspectionEntity.class)
             .setParameter("flat", flat)
-            .setParameter("startsOn", LocalDate.of(2026, 12, 7))
-            .setParameter("endsOn", LocalDate.of(2026, 12, 11))
+            .setParameter("startsOn", LocalDate.of(2026, 11, 30))
+            .setParameter("endsOn", LocalDate.of(2026, 12, 4))
             .getResultList();
         assertThat(inspections).hasSize(1);
         var inspection = inspections.getFirst();
@@ -57,10 +57,20 @@ class StudentSampleDataTests {
         assertThat(inspection.getInspectedAt()).isNull();
         var period = inspection.getPeriod();
         assertThat(period.getResidence().getId()).isEqualTo(flat.getResidence().getId());
-        assertThat(period.getStartsOn()).isEqualTo(LocalDate.of(2026, 12, 7));
-        assertThat(period.getEndsOn()).isEqualTo(LocalDate.of(2026, 12, 11));
+        assertThat(period.getStartsOn()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(period.getEndsOn()).isEqualTo(LocalDate.of(2026, 12, 4));
         assertThat(period.getAnnouncedAt()).isNotNull();
         assertThat(period.getAnnouncedBy().getUserKey()).isEqualTo("clerk");
+        assertThat(period.getStatus()).isEqualTo(InspectionPeriodEntity.Status.AGREED);
+        var second = entities.createQuery("""
+            select i from InspectionEntity i
+            where i.flat.label = 'S-02' and i.flat.residence = :residence and i.round = 0 and i.period = :period
+            """, InspectionEntity.class)
+            .setParameter("residence", flat.getResidence())
+            .setParameter("period", period)
+            .getResultList();
+        assertThat(second).hasSize(1);
+        assertThat(second.getFirst().getStatus()).isEqualTo(InspectionEntity.Status.PLANNED);
         assertThat(entities.createQuery("""
             select count(p) from InspectionPeriodEntity p
             where p.residence = :residence and p.startsOn = :startsOn and p.endsOn = :endsOn
@@ -79,8 +89,8 @@ class StudentSampleDataTests {
             where i.flat.label = 'S-01' and i.flat.residence.name = 'Sonnenbühl West I'
               and i.round = 0 and p.startsOn = :startsOn and p.endsOn = :endsOn
             """, InspectionEntity.class)
-            .setParameter("startsOn", LocalDate.of(2026, 12, 7))
-            .setParameter("endsOn", LocalDate.of(2026, 12, 11))
+            .setParameter("startsOn", LocalDate.of(2026, 11, 30))
+            .setParameter("endsOn", LocalDate.of(2026, 12, 4))
             .getSingleResult();
     }
 }

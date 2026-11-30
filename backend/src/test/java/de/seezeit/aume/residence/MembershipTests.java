@@ -91,7 +91,7 @@ class MembershipTests {
         var used = invite("USED", "S-01");
         used.setUsedBy(clerk);
         used.setUsedAt(Instant.now());
-        var foreign = residences.findFirstByName("Egg").orElseThrow();
+        var foreign = residences.findFirstByName("Europahaus").orElseThrow();
         invitations.save(new InvitationEntity(flats.findByResidenceIdAndLabel(foreign.getId(), "E-12").orElseThrow(),
             MembershipService.hash("FOREIGN"), Instant.now().plus(Duration.ofDays(1)), clerk));
 

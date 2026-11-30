@@ -67,7 +67,7 @@ Ein Zeitraum in der Antwort:
   "endsOn": "2026-12-03",
   "windowStart": "09:00:00",
   "windowEnd": "16:00:00",
-  "caretaker": { "id": 4, "name": "Objektbetreuung" },
+  "caretaker": { "id": 4, "name": "Objektbetreuer" },
   "flatCount": 2,
   "counter": {
     "startsOn": "2026-12-08",
@@ -84,7 +84,7 @@ Fachliche Fehler kommen als `400` oder `409` mit `{"code": …}`: `dates_require
 
 ## Entwicklungsdaten
 
-Im Profil `dev` legt `InspectionPlanningSampleData` für die Anlage Egg einen offenen Gegenvorschlag an. Sonnenbühl West I bleibt frei, damit dort ein neuer Vorschlag geplant werden kann. Von den Objektbetreuenden hat nur `caretaker` (Sonnenbühl West I) ein Keycloak-Konto, Anmeldename `objektbetreuer`.
+`InspectionPlanningSampleData` legt für Europahaus einen offenen Gegenvorschlag von „Objektbetreuer (Vertretung)“ an. Petershauser Straße hat keine offenen Kontrollen, dort lässt sich ein neuer Vorschlag planen. Die beiden Objektbetreuenden heißen „Objektbetreuer“ und „Objektbetreuer (Vertretung)“, Keycloak-Anmeldenamen `objektbetreuer` und `objektbetreuer2`.
 
 ## Offen
 

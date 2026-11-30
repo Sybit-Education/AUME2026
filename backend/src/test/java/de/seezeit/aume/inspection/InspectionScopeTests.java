@@ -31,8 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * US-03: Die Objektbetreuung sieht nur Kontrollen der Anlagen, die sie laut {@code staff_assignments}
- * betreut oder vertritt. Startdaten: caretaker betreut Sonne; caretaker2 betreut Petershausen und
- * vertritt Sonne; caretaker3 betreut Egg und vertritt Petershausen.
+ * betreut oder vertritt. Startdaten: caretaker betreut Sonne und Petershauser Straße; caretaker2
+ * betreut Petershausen und Europahaus und vertritt Sonne.
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:aume-inspection-scope-tests;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
@@ -134,9 +134,10 @@ class InspectionScopeTests {
     void residenceListFollowsTheAssignments() throws Exception {
         mvc.perform(get("/api/residences").session(login("caretaker2")))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.page.totalElements").value(2))
-            .andExpect(jsonPath("$.content[0].name").value("Petershausen"))
-            .andExpect(jsonPath("$.content[1].name").value("Sonnenbühl West I"));
+            .andExpect(jsonPath("$.page.totalElements").value(3))
+            .andExpect(jsonPath("$.content[0].name").value("Europahaus"))
+            .andExpect(jsonPath("$.content[1].name").value("Petershausen"))
+            .andExpect(jsonPath("$.content[2].name").value("Sonnenbühl West I"));
     }
 
     @Test
