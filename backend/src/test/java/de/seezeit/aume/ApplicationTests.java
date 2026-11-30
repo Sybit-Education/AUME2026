@@ -120,7 +120,7 @@ class ApplicationTests {
             .andExpect(jsonPath("$.content[2].caretaker.name").value("Objektbetreuer"))
             .andExpect(jsonPath("$.content[2].deputy.name").value("Objektbetreuer (Vertretung)"))
             .andExpect(jsonPath("$.content[*].name").value(org.hamcrest.Matchers.not(
-                org.hamcrest.Matchers.hasItem("Petershausen"))));
+                org.hamcrest.Matchers.hasItem("Petershauser Bahnhof"))));
         mvc.perform(get("/api/residences").with(session).param("page", "1").param("size", "1"))
             .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.content.length()").value(1))

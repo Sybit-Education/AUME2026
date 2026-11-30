@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * US-35: Foto zum Mangel. Startdaten: caretaker betreut Sonne; caretaker2 betreut Petershausen und vertritt Sonne.
+ * US-35: Foto zum Mangel. Startdaten: caretaker betreut Sonne; caretaker2 betreut Petershauser Bahnhof und vertritt Sonne.
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:aume-finding-photo-tests;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
@@ -68,7 +68,7 @@ class FindingPhotoTests {
     @Test
     void photosOfOtherResidencesStayInvisible() throws Exception {
         var deputy = login("caretaker2");
-        var draft = draftWithDefect(deputy, "Petershausen");
+        var draft = draftWithDefect(deputy, "Petershauser Bahnhof");
         long photoId = photoIdOf(addPhoto(deputy, draft, upload(deputy, "image/png", JPEG))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), draft.criterion());
 

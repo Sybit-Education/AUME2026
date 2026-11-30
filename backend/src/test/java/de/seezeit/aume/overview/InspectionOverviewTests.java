@@ -81,7 +81,7 @@ class InspectionOverviewTests {
         today = LocalDate.now(ZoneId.of("Europe/Berlin"));
         egg = residences.save(new ResidenceEntity("Übersicht Egg"));
         sonne = residences.save(new ResidenceEntity("Übersicht Sonne"));
-        petershausen = residences.save(new ResidenceEntity("Übersicht Petershausen"));
+        petershausen = residences.save(new ResidenceEntity("Übersicht Petershauser Bahnhof"));
         clerk = new ClerkEntity("overview-test-clerk", "Übersicht Testperson",
             Set.of(roles.findByName("CLERK").orElseThrow()), egg);
         entities.persist(clerk);
