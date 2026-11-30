@@ -283,11 +283,14 @@ class InspectionOverviewTests {
             .extracting(i -> i.getFlat().getLabel()).containsExactlyInAnyOrder("S-01", "S-02");
 
         var studentResults = demoInspections.stream()
-            .filter(i -> i.getFlat().getLabel().equals("S-01") && i.getRound() == 0)
-            .filter(i -> i.getStatus() == Status.PUBLISHED && i.getPeriod() == null).toList();
-        assertThat(studentResults).hasSize(1);
-        var studentResult = studentResults.getFirst();
-        assertThat(studentResult.getOverallResult()).isEqualTo(Result.FAILED);
+            .filter(i -> i.getRound() == 0 && i.getStatus() == Status.PUBLISHED && i.getPeriod() == null)
+            .toList();
+        assertThat(studentResults).noneMatch(i -> i.getFlat().getLabel().equals("S-01"));
+        var secondFlatResults = studentResults.stream()
+            .filter(i -> i.getFlat().getLabel().equals("S-02")).toList();
+        assertThat(secondFlatResults).hasSize(1);
+        var studentResult = secondFlatResults.getFirst();
+        assertThat(studentResult.getOverallResult()).isEqualTo(Result.PASSED);
 
         var periodCount = periods.count();
         var inspectionCount = inspections.count();
