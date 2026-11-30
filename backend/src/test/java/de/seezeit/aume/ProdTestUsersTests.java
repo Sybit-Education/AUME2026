@@ -91,6 +91,7 @@ class ProdTestUsersTests {
         assertThat(context.getBeansOfType(SampleData.class)).isNotEmpty();
         assertThat(context.getBeansOfType(DevAuthController.class)).isEmpty();
         assertThat(users.findByUserKey("student2")).isPresent();
+        assertThat(users.findByUserKey("student3")).isPresent();
         assertThat(users.findByUserKey("caretaker").orElseThrow().getIdentitySubject())
             .isEqualTo("00000000-0000-4000-8000-000000000003");
         assertThat(residences.findFirstByName("Egg")).isEmpty();

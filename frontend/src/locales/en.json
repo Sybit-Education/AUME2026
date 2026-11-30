@@ -30,6 +30,7 @@
   "roles": {
     "student": "Student (S-01)",
     "student2": "Student (S-02)",
+    "student3": "Student (Europahaus)",
     "caretaker": "Caretaker",
     "caretaker2": "Caretaker (deputy)",
     "clerk": "Administrative staff"

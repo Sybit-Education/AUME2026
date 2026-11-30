@@ -35,14 +35,16 @@ public class MembershipSampleData implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        invite("WG-SONNE-1", "S-01");
-        invite("WG-SONNE-2", "S-01");
-        invite("WG-SONNE-3", "S-02");
-        invite("WG-SONNE-4", "S-02");
+        invite("WG-SONNE-1", "Sonnenbühl West I", "S-01", "clerk");
+        invite("WG-SONNE-2", "Sonnenbühl West I", "S-01", "clerk");
+        invite("WG-SONNE-3", "Sonnenbühl West I", "S-02", "clerk");
+        invite("WG-SONNE-4", "Sonnenbühl West I", "S-02", "clerk");
+        invite("WG-EUROPA-1", "Europahaus", "E-12", "clerk");
+        invite("WG-EUROPA-2", "Europahaus", "E-14", "clerk");
     }
 
     /** Die Show-Codes bleiben nach einem Neustart einlösbar, auch wenn sie schon benutzt oder abgelaufen waren. */
-    private void invite(String code, String label) {
+    private void invite(String code, String residenceName, String label, String createdByKey) {
         var hash = MembershipService.hash(code);
         var expiresAt = Instant.now().plus(Duration.ofDays(30));
         var existing = invitations.findByTokenHash(hash);
@@ -54,9 +56,9 @@ public class MembershipSampleData implements CommandLineRunner {
             invitation.setRevokedAt(null);
             return;
         }
-        var residence = residences.findFirstByName("Sonnenbühl West I").orElseThrow();
+        var residence = residences.findFirstByName(residenceName).orElseThrow();
         var flat = flats.findByResidenceIdAndLabel(residence.getId(), label).orElseThrow();
-        var clerk = users.findByUserKey("clerk").orElseThrow();
-        invitations.save(new InvitationEntity(flat, hash, expiresAt, clerk));
+        var createdBy = users.findByUserKey(createdByKey).orElseThrow();
+        invitations.save(new InvitationEntity(flat, hash, expiresAt, createdBy));
     }
 }

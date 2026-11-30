@@ -62,6 +62,7 @@ public class SampleData implements CommandLineRunner {
         var caretaker = user("caretaker", "Objektbetreuer", "CARETAKER", sonne);
         user("student", "Studierende", "STUDENT", sonne);
         user("student2", "Studierende S-02", "STUDENT", sonne);
+        user("student3", "Studierende Europahaus", "STUDENT", europahaus);
         var clerk = user("clerk", "Sachbearbeitung", "CLERK", sonne);
         // Weitere Person nur als Stammdaten; die Mock-Anmeldung kennt diese Kennung nicht.
         var caretaker2 = user("caretaker2", "Objektbetreuer (Vertretung)", "CARETAKER", petershausen);
