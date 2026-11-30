@@ -15,13 +15,60 @@ Frontend und Backend werden als Images veröffentlicht. Die VMs ziehen sie mit [
 | --- | --- |
 | Merge nach `develop` | `develop` |
 | Merge nach `staging` | `staging` |
-| GitHub Release `v*` (kein Pre-Release) | Versionstag, zum Beispiel `v1.2.0`, und `latest` |
-| Pre-Release `v*` | nur der Versionstag |
 | Push nach `main` | nichts |
+| Pre-Release `v*` | nur der Versionstag |
+| GitHub Release `v*` (kein Pre-Release) | Versionstag, zum Beispiel `v1.2.0`, und `latest` |
 
 `develop`, `staging` und `main` verlangen einen Merge Request mit grünem Check `CI`. Ein roter Test wird nicht veröffentlicht. `latest` ist nur der Alias des aktuellen Release. Die Produktion hängt nicht daran.
 
 [`.github/workflows/rebuild-release.yml`](../.github/workflows/rebuild-release.yml) baut montags um 04:00 UTC zwei Stände neu. Das neueste veröffentlichte `v*`-Release, das kein Pre-Release ist, wird erneut gebaut und auf denselben Versionstag plus `latest` geschoben. Der Git-Tag bleibt liegen. Zusätzlich wird der Branch `staging` gebaut und auf den Tag `staging` geschoben. `develop` bleibt außen vor. Fehlt ein Release oder der Branch, endet dieser Teil erfolgreich. Der Zeitplan läuft erst, wenn die Datei auf `main` liegt. Manuell starten geht über *Run workflow*.
+
+Ein Feature läuft über die drei Branches. Feature-Teams mergen nach `develop`. Das Integrationsteam merged bei Feature Freeze nach `staging` und nach der Abnahme durch die POs nach `main` und auf das Prod-Deployment.
+
+```mermaid
+flowchart LR
+  feature["Feature-Branch"]
+
+  subgraph devCol [" "]
+    direction TB
+    develop["branch<br/>develop"]
+    devImg["neues Image :develop<br/>gebaut und deployed"]
+    develop --> devImg
+  end
+
+  subgraph stgCol [" "]
+    direction TB
+    staging["branch<br/>staging"]
+    stgImg["neues Image :staging<br/>gebaut und deployed"]
+    staging --> stgImg
+  end
+
+  subgraph mainCol [" "]
+    direction TB
+    mainBranch["branch<br/>main"]
+  end
+
+  subgraph prodCol [" "]
+    direction TB
+    prod["Release-Tag"]
+    prodImg["neues Image v*<br/>gebaut"]
+    prodDeploy["deploy nach Prod<br/>nach Anpassung des Tags"]
+    prod --> prodImg
+    prodImg --> prodDeploy
+  end
+
+  feature -->|"Merge Request<br/>Feature-Teams"| develop
+  develop -->|"Merge bei Feature Freeze<br/>Integrationsteam"| staging
+  staging -->|"Abnahme durch die POs<br/>danach Merge<br/>Integrationsteam"| mainBranch
+  mainBranch -->|"Integrationsteam"| prod
+
+  style devCol fill:transparent,stroke:transparent
+  style stgCol fill:transparent,stroke:transparent
+  style mainCol fill:transparent,stroke:transparent
+  style prodCol fill:transparent,stroke:transparent
+```
+
+Der Merge nach `develop` veröffentlicht das Image `:develop`. Die Test-VM zieht es. Der Merge nach `staging` veröffentlicht `:staging`. Dort nehmen die POs ab. Der Merge nach `main` veröffentlicht kein Image. Das Prod-Deployment ist danach das Release `v*`, gepinnt über `SEEZEIT_TAG` auf demselben Stack wie Staging.
 
 ## VM einrichten
 
