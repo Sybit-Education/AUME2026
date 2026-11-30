@@ -58,20 +58,24 @@ public class DemoSampleData implements CommandLineRunner {
         var caretaker = users.findByUserKey("caretaker").orElse(null);
         var clerk = users.findByUserKey("clerk").orElse(null);
         if (sonne == null || caretaker == null || clerk == null) return;
-        if (flats.findByResidenceIdAndLabel(sonne.getId(), "S-03").isPresent()) return;
 
         var today = LocalDate.now(BERLIN);
 
         // Der Zeitraum nimmt jeweils alle freien WGs der Anlage, deshalb erst die WG, dann den Zeitraum.
-        flats.save(new FlatEntity(sonne, "S-03", 3));
-        propose(sonne, caretaker, today.plusDays(14), today.plusDays(16));
-
-        flats.save(new FlatEntity(sonne, "S-04", 4));
-        announce(propose(sonne, caretaker, today.plusDays(7), today.plusDays(9)), clerk, null);
-
-        flats.save(new FlatEntity(sonne, "S-05", 2));
-        // Ein Zeitraum in der Vergangenheit lässt sich nicht planen; er wird nach der Ankündigung vorverlegt.
-        announce(propose(sonne, caretaker, today.plusDays(1), today.plusDays(3)), clerk, today.minusDays(1));
+        // S-03 kann schon aus den Sample-Daten stammen; dann bleiben S-04 und S-05 trotzdem erhalten.
+        if (flats.findByResidenceIdAndLabel(sonne.getId(), "S-03").isEmpty()) {
+            flats.save(new FlatEntity(sonne, "S-03", 3));
+            propose(sonne, caretaker, today.plusDays(14), today.plusDays(16));
+        }
+        if (flats.findByResidenceIdAndLabel(sonne.getId(), "S-04").isEmpty()) {
+            flats.save(new FlatEntity(sonne, "S-04", 4));
+            announce(propose(sonne, caretaker, today.plusDays(7), today.plusDays(9)), clerk, null);
+        }
+        if (flats.findByResidenceIdAndLabel(sonne.getId(), "S-05").isEmpty()) {
+            flats.save(new FlatEntity(sonne, "S-05", 2));
+            // Ein Zeitraum in der Vergangenheit lässt sich nicht planen; er wird nach der Ankündigung vorverlegt.
+            announce(propose(sonne, caretaker, today.plusDays(1), today.plusDays(3)), clerk, today.minusDays(1));
+        }
     }
 
     private Long propose(ResidenceEntity residence, UserEntity caretaker, LocalDate from, LocalDate to) {

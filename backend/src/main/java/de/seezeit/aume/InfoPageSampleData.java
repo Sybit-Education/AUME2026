@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /** Beispieltexte aus dem Wireframe; die verbindlichen Texte legt Seezeit fest. */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(2)
 public class InfoPageSampleData implements CommandLineRunner {
     private final InfoPageService infoPages;

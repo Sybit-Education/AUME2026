@@ -22,8 +22,8 @@ class DevLoginTests {
     @Autowired private MockMvc mvc;
 
     @Test
-    void devLoginAcceptsOnlyTheFourTestUsers() throws Exception {
-        for (String key : new String[]{"student", "caretaker", "caretaker2", "clerk"}) {
+    void devLoginAcceptsOnlyTheMockUsers() throws Exception {
+        for (String key : new String[]{"student", "student2", "caretaker", "caretaker2", "clerk"}) {
             mvc.perform(post("/api/auth/dev-login").with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"userKey\":\"" + key + "\"}"))

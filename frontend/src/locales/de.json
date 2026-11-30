@@ -28,9 +28,10 @@
     "newTab": "öffnet in neuem Tab"
   },
   "roles": {
-    "student": "Studierende",
-    "caretaker": "Objektbetreuung",
-    "caretaker2": "Objektbetreuung (Vertretung)",
+    "student": "Studierende (S-01)",
+    "student2": "Studierende (S-02)",
+    "caretaker": "Objektbetreuer",
+    "caretaker2": "Objektbetreuer (Vertretung)",
     "clerk": "Sachbearbeitung"
   },
   "errors": {

@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Die verbindlichen Texte legt Seezeit fest.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(3)
 public class ChecklistSampleData implements CommandLineRunner {
     private record Criterion(String area, String title, String description,

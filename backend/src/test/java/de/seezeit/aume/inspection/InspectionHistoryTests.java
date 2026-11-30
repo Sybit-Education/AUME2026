@@ -187,7 +187,7 @@ class InspectionHistoryTests {
             .andExpect(jsonPath("$.content[0].residenceName").value("Sonnenbühl West I"));
         long all = total(session, "");
         assertThat(total(session, "?residence=sonne")).isEqualTo(all);
-        expectTotal(session, "?residence=Egg", 0);
+        expectTotal(session, "?residence=Europahaus", 0);
 
         // „mit Mängeln“ und „ohne Mängel“ teilen die Historie vollständig auf; die nicht bestandene Kontrolle hat Mängel.
         long with = total(session, "?defects=true");

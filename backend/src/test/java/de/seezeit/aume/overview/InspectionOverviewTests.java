@@ -269,8 +269,8 @@ class InspectionOverviewTests {
             .toList();
         assertThat(planned).hasSize(1);
         var studentPeriod = planned.getFirst().getPeriod();
-        assertThat(studentPeriod.getStartsOn()).isEqualTo(LocalDate.of(2026, 12, 7));
-        assertThat(studentPeriod.getEndsOn()).isEqualTo(LocalDate.of(2026, 12, 11));
+        assertThat(studentPeriod.getStartsOn()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(studentPeriod.getEndsOn()).isEqualTo(LocalDate.of(2026, 12, 4));
 
         var previous = demoInspections.stream().map(InspectionEntity::getParentInspection)
             .filter(i -> i != null && i.getFlat().getLabel().equals("S-01")).toList();

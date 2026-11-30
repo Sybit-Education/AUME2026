@@ -6,7 +6,7 @@ import de.seezeit.aume.residence.ResidenceRepository;
 
 /**
  * The first five public residences on seezeit.com/Wohnen/Wohnanlagen.
- * Petershausen and Egg stay in the dev scenario and are not part of this list.
+ * Petershausen, Europahaus and Petershauser Straße stay in the sample scenario and are not part of this list.
  */
 public final class ResidenceMasterData {
     public static final List<String> NAMES = List.of(
