@@ -157,7 +157,7 @@ class ApplicationTests {
     void seedersAreIdempotent() {
         securityData.run();
         sampleData.run();
-        assertThat(users.count()).isEqualTo(6);
+        assertThat(users.count()).isEqualTo(7);
         assertThat(residences.count()).isEqualTo(8);
         assertThat(flats.count()).isEqualTo(12);
         assertThat(staffAssignments.count()).isEqualTo(9);

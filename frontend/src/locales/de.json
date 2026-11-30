@@ -30,6 +30,7 @@
   "roles": {
     "student": "Studierende (S-01)",
     "student2": "Studierende (S-02)",
+    "student3": "Studierende (Europahaus)",
     "caretaker": "Objektbetreuer",
     "caretaker2": "Objektbetreuer (Vertretung)",
     "clerk": "Sachbearbeitung"
