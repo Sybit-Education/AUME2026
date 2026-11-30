@@ -101,6 +101,12 @@ class ProdTestUsersTests {
         assertThat(flats.findByResidenceIdAndLabel(petershauser.getId(), "P-01")).isPresent();
         assertThat(residences.findAll()).extracting(residence -> residence.getName())
             .containsAll(ResidenceMasterData.NAMES);
+        assertThat(users.findByUserKey("student2").orElseThrow().getIdentitySubject())
+            .isEqualTo("00000000-0000-4000-8000-000000000005");
+        assertThat(users.findByUserKey("student3").orElseThrow().getIdentitySubject())
+            .isEqualTo("00000000-0000-4000-8000-000000000006");
+        assertThat(users.findByUserKey("clerk2").orElseThrow().getIdentitySubject())
+            .isEqualTo("00000000-0000-4000-8000-000000000007");
         assertThat(users.findByUserKey("caretaker2").orElseThrow().getIdentitySubject())
             .isEqualTo("00000000-0000-4000-8000-000000000004");
         assertThat(users.findByUserKey("caretaker2").orElseThrow().getIdentityIssuer()).isNotEqualTo(ISSUER);

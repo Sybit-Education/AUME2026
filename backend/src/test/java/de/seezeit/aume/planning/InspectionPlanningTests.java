@@ -246,7 +246,7 @@ class InspectionPlanningTests {
 
     @Test
     void foreignResidencesAndPeriodsAreNotAccessible() throws Exception {
-        var petershausen = residences.findFirstByName("Petershausen").orElseThrow().getId();
+        var petershausen = residences.findFirstByName("Petershauser Bahnhof").orElseThrow().getId();
         propose(petershausen, day(10), day(12), userId("caretaker2")).andExpect(status().isNotFound());
 
         var foreign = new InspectionPeriodEntity(residences.findById(petershausen).orElseThrow(), day(10), day(12),
@@ -456,7 +456,7 @@ class InspectionPlanningTests {
         write(post(PATH + "/" + id + "/withdraw"), "clerk", "{\"version\":99}")
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("period_changed"));
 
-        var petershausen = residences.findFirstByName("Petershausen").orElseThrow();
+        var petershausen = residences.findFirstByName("Petershauser Bahnhof").orElseThrow();
         var foreign = periods.saveAndFlush(new InspectionPeriodEntity(petershausen, day(10), day(12),
             users.findByUserKey("clerk2").orElseThrow()));
         withdraw(foreign.getId(), "clerk").andExpect(status().isNotFound());

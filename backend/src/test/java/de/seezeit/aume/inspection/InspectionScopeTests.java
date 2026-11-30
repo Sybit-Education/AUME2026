@@ -32,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * US-03: Die Objektbetreuung sieht nur Kontrollen der Anlagen, die sie laut {@code staff_assignments}
  * betreut oder vertritt. Startdaten: caretaker betreut Sonne und Petershauser Straße; caretaker2
- * betreut Petershausen und Europahaus und vertritt Sonne.
+ * betreut Petershauser Bahnhof und Europahaus und vertritt Sonne.
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:aume-inspection-scope-tests;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
@@ -52,7 +52,7 @@ class InspectionScopeTests {
     @Test
     void deputyAlsoSeesTheResidenceSheDeputizesFor() throws Exception {
         Long sonne = plannedIn("Sonnenbühl West I");
-        Long petershausen = plannedIn("Petershausen");
+        Long petershausen = plannedIn("Petershauser Bahnhof");
 
         var deputy = login("caretaker2");
         List<Integer> listed = JsonPath.read(mvc.perform(get("/api/inspections").param("size", "100").session(deputy))
@@ -70,7 +70,7 @@ class InspectionScopeTests {
 
     @Test
     void residencesOutsideTheAssignmentStayInvisible() throws Exception {
-        Long petershausen = plannedIn("Petershausen");
+        Long petershausen = plannedIn("Petershauser Bahnhof");
 
         var caretaker = login("caretaker");
         List<Integer> listed = JsonPath.read(mvc.perform(get("/api/inspections").param("size", "100").session(caretaker))
@@ -136,7 +136,7 @@ class InspectionScopeTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.content[0].name").value("Europahaus"))
-            .andExpect(jsonPath("$.content[1].name").value("Petershausen"))
+            .andExpect(jsonPath("$.content[1].name").value("Petershauser Bahnhof"))
             .andExpect(jsonPath("$.content[2].name").value("Sonnenbühl West I"));
     }
 
