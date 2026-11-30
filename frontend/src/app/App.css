@@ -1,0 +1,890 @@
+/* Design-Variablen für Karten, Reiter und Icons der Studierenden-App. */
+:root {
+  --card: #FFFFFF;
+  --text: #1E2B2A;
+  --text-2: #3E4F4D;
+  --muted: #66787A;
+  --line: #EEF2F1;
+  --border: #E1E8E6;
+  --primary: #2E9488;
+  --primary-dark: #1F6F67;
+  --primary-soft: #E9F5F2;
+  --area-head: #F0F7F5;
+  --area-head-text: #1F4F4A;
+  --icon-fill: #BFE3DB;
+  --icon-muted: #7D8E8C;
+  --warn-bg: #FDF1EE;
+  --warn-border: #F5D3CB;
+  --warn-text: #8E3524;
+  --badge: #E8735B;
+  --segment-bg: #E8EEEC;
+  --check-border: #C8D6D3;
+  --shadow: 0 1px 2px rgba(30, 43, 42, .04), 0 6px 16px rgba(30, 43, 42, .05);
+  --shadow-up: 0 -6px 20px rgba(30, 43, 42, .07);
+  --radius-card: 20px;
+  --radius-btn: 12px;
+}
+
+body:has(.app > .st-wrap) {
+  --bg: #F5F7F6;
+  font-family: "Manrope", system-ui, sans-serif;
+}
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app > .mn {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.view-frame {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.view-frame > main {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+.legal-footer {
+  margin-top: auto;
+  padding-top: 18px;
+  text-align: center;
+  position: relative;
+}
+
+.legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+}
+
+.legal-footer a {
+  color: var(--mut);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-footer a:hover {
+  color: var(--td);
+}
+
+.legal-footer p {
+  margin: 4px 0 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hd .language-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.hd select {
+  width: auto;
+  min-width: 9rem;
+}
+
+.seg a {
+  border: 0;
+  background: transparent;
+  padding: 8px 13px;
+  border-radius: 9px;
+  color: #4d6268;
+  font-weight: 600;
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.seg a.on,
+.seg a[aria-current="page"] {
+  background: var(--t);
+  color: #fff;
+}
+
+.hd .profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #4d6268;
+}
+
+.hd .profile-link svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hd .profile-link:hover {
+  background: #eef3f4;
+}
+
+.hd .profile-link.on {
+  background: var(--t);
+  color: #fff;
+}
+
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.profile-page {
+  width: 100%;
+}
+
+.profile-page .pt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.profile-page .pt h1 {
+  font-size: 22px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-account,
+.profile-privileges {
+  min-height: 210px;
+  margin-bottom: 0;
+}
+
+.profile-details {
+  margin: 0;
+}
+
+.profile-details > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid #edf1f1;
+}
+
+.profile-details > div:last-child {
+  border-bottom: 0;
+}
+
+.profile-details dt {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.profile-details dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.profile-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.profile-note {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.profile-caretaker {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.profile-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.profile-overview-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--tl);
+  color: var(--td);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.profile-overview-label {
+  margin: 0 0 2px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-overview-identity h2 {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px;
+  width: min(390px, 100%);
+}
+
+.profile-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 13px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: #f7f9f9;
+}
+
+.profile-stat span {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-stat strong {
+  color: var(--td);
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.profile-details-simple > div {
+  grid-template-columns: 140px minmax(0, 1fr);
+}
+
+.profile-responsibilities {
+  display: grid;
+  gap: 10px;
+}
+
+.profile-responsibility {
+  border: 1px solid #edf1f1;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.profile-responsibility-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-responsibility-heading h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.profile-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-role-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-responsibility .profile-details {
+  margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+  .seg a {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-overview {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .profile-stats {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-details > div {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+}
+
+/* ---------- Studierenden-Ansicht ---------- */
+
+.st-wrap {
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Schrift-Hierarchie */
+.st-wrap h2,
+.st-wrap h3,
+.st-wrap .card > h3,
+.st-wrap .ch h3,
+.st-body main > .ch:first-child h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.st-wrap .card h4 {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.st-wrap b,
+.st-wrap strong {
+  font-weight: 600;
+}
+
+.st-wrap .mut {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.st-wrap .big {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.st-wrap .lbl {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.st-wrap a.back {
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+/* Karten: weiß, weich gerundet, Schatten statt Rahmen */
+.st-wrap .card {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+.st-wrap .note {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 0;
+}
+
+/* Buttons: Haupt- und Zweitbutton */
+.st-wrap .btn {
+  background: var(--primary);
+  color: var(--card);
+  border: 0;
+  border-radius: var(--radius-btn);
+  font-weight: 700;
+}
+
+.st-wrap .btn:hover {
+  background: var(--primary-dark);
+}
+
+.st-wrap .btn.sec,
+.st-wrap .btn.gh {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 0;
+  font-weight: 600;
+}
+
+.st-wrap .btn.sec:hover,
+.st-wrap .btn.gh:hover,
+.st-wrap .btn.sec[aria-pressed="true"],
+.st-wrap .btn.gh[aria-pressed="true"] {
+  background: var(--icon-fill);
+}
+
+.st-wrap .btn:focus-visible,
+.st-wrap a:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+/* Plastische Icon-Kachel mit zweifarbigem Icon */
+.icon-tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #F2FAF8 0%, #D2ECE6 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(31, 111, 103, .14), 0 4px 10px rgba(31, 111, 103, .14);
+}
+
+.icon-tile.sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.icon-tile svg {
+  stroke: var(--primary-dark);
+  stroke-width: 1.8;
+  fill: var(--icon-fill);
+}
+
+.icon-tile .tile-icon-hole {
+  fill: var(--card);
+}
+
+/* Reiter innerhalb von „Kontrolle“: Segment-Leiste, vier gleich breite Segmente in einer Reihe. */
+.student-control-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: var(--segment-bg);
+}
+
+.student-control-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-wrap .student-control-tabs a {
+  color: var(--muted);
+}
+
+.student-control-tabs a:hover {
+  color: var(--primary-dark);
+}
+
+.st-wrap .student-control-tabs a[aria-current="page"] {
+  background: var(--card);
+  color: var(--primary-dark);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(30, 43, 42, .1);
+}
+
+.student-control-tabs a:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+/* Tab-Leiste unten: weiß, oben abgerundet, weicher Schatten nach oben.
+   Die Basisstile für .tabbar stehen in index.css. */
+.tabbar {
+  padding: 8px 6px max(10px, env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 0;
+  border-radius: 24px 24px 0 0;
+  box-shadow: var(--shadow-up);
+}
+
+.st-wrap .tabbar a {
+  padding: 2px 2px;
+  font-size: 11px;
+  color: var(--muted);
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 52px;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabbar a .i {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 32px;
+  border-radius: 999px;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+
+/* Inaktiv: nur Linie; aktiv: zweifarbig */
+.tabbar a .nav-icon {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: var(--icon-muted);
+  stroke-width: 1.8;
+}
+
+.st-wrap .tabbar a:hover {
+  color: var(--primary-dark);
+}
+
+.st-wrap .tabbar a.on,
+.st-wrap .tabbar a[aria-current="page"] {
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+
+.tabbar a.on .i,
+.tabbar a[aria-current="page"] .i {
+  background: linear-gradient(150deg, #EEF8F6, #D6EEE8);
+  box-shadow: 0 2px 6px rgba(31, 111, 103, .14);
+}
+
+.tabbar a.on .nav-icon,
+.tabbar a[aria-current="page"] .nav-icon {
+  fill: var(--icon-fill);
+  stroke: var(--primary-dark);
+}
+
+.tabbar a:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 1px;
+}
+
+a.back {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.lang-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lang-switch .btn.sm {
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+@media (max-width: 600px) {
+  /* Tab-Leiste bleibt am unteren Bildschirmrand, auch wenn die Seite kurz ist. */
+  .st-wrap {
+    min-height: calc(100dvh - 57px);
+  }
+}
+
+/* ---------- Studierenden-Ansicht: einheitlicher Seitenaufbau ----------
+ * Oben eine schlanke App-Kopfleiste wie im Wireframe: Zurück (nur Unterseiten), Seitentitel,
+ * Abmelden. Text bleibt auf dem Handy lesbar (Fließtext 15px, Nebentexte mindestens 13px) und
+ * alles Antippbare ist mindestens 44px groß.
+ */
+.st-wrap .st-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 10px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line, #E4EAE8);
+  border-radius: 30px 30px 0 0;
+}
+
+.st-wrap .st-top h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.st-wrap .st-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--primary-dark);
+}
+
+.st-wrap .st-icon-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.st-wrap button.st-icon-btn:hover,
+.st-wrap a.st-icon-btn:hover {
+  background: var(--primary-soft);
+}
+
+.st-wrap .st-icon-btn:disabled {
+  opacity: .45;
+}
+
+.st-wrap .st-body {
+  padding-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .st-wrap .st-top {
+    border-radius: 0;
+  }
+}
+
+/* Karten- und Abschnittstitel einheitlich */
+.st-wrap .card > h2,
+.st-wrap .card h2,
+.st-wrap .inspection-process-card > .inspection-process-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+/* Lesbare Nebentexte */
+.st-wrap .xs {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.st-wrap .sm2 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.st-wrap .chip {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+
+.st-wrap .process-badge,
+.st-wrap .inspection-status-step {
+  font-size: 13px;
+}
+
+.st-wrap .plan-week {
+  font-size: 15px;
+}
+
+/* Klickflächen ab 44px */
+.st-wrap .btn,
+.st-wrap .btn.sm,
+.st-wrap .lang-switch .btn.sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  text-decoration: none;
+}
+
+.st-wrap .btn {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+
+.st-wrap .btn.sm {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.st-wrap .student-control-tabs a {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.st-wrap .chk {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.st-wrap .chk input {
+  width: 22px;
+  height: 22px;
+}
+
+.st-wrap .see-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+/* Putzplan: Wochenauswahl über die volle Breite. */
+.st-wrap .plan-toolbar {
+  margin-top: 0;
+}
+
+.st-wrap .plan-toolbar > .sw {
+  flex: 1 1 100%;
+  justify-content: space-between;
+}
+
+.st-wrap .plan-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -6px -6px 4px 0;
+}
+
+.st-wrap .plan-card-head h3 {
+  margin: 0;
+}
+
+.st-wrap .plan-add {
+  font-weight: 700;
+}
+
+.st-wrap .plan-add > span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Handy-Rahmen: auf jeder Seite gleich hoch.
+ * Desktop: fester Rahmen, Kopf- und Tab-Leiste stehen still, nur der Inhalt scrollt.
+ * Handy: Rahmen füllt den Bildschirm, die Seite scrollt, die Leisten bleiben kleben. */
+.st-wrap {
+  flex: none;
+  height: calc(100dvh - 36px);
+  min-height: 0;
+}
+
+.st-wrap .st-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  .st-wrap {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .st-wrap .st-body {
+    overflow-y: visible;
+  }
+}
+
+/* Putzplan-Zeile: links Titel, Rhythmus und zuständige Person untereinander, rechts nur
+ * Bearbeiten und Löschen. So bleibt der Titel auch auf dem Handy lesbar. */
+.st-wrap .plan-row > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.st-wrap .plan-row b {
+  overflow-wrap: anywhere;
+}
+
+.st-wrap .plan-assignee {
+  margin-top: 6px;
+}
+
+.st-wrap .plan-row > .sw {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+/* Folgenreiche Aktionen (Zurücksetzen, WG verlassen) und Rückfragen davor heben sich farblich ab. */
+.st-wrap .btn.dg {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  box-shadow: inset 0 0 0 1px var(--warn-border);
+}
+
+.st-wrap .btn.dg:hover {
+  background: var(--warn-border);
+}
+
+.st-wrap .note.wr {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}

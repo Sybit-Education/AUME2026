@@ -1,0 +1,20 @@
+spring:
+  config:
+    import: optional:configtree:/run/secrets/attachments/
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/seezeit}
+    username: ${SPRING_DATASOURCE_USERNAME:seezeit}
+    password: ${SPRING_DATASOURCE_PASSWORD:seezeit}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+aume:
+  storage:
+    s3:
+      endpoint: ${S3_ENDPOINT:http://seaweedfs:8333}
+      bucket: ${S3_BUCKET:seezeit-attachments}
+      region: ${S3_REGION:us-east-1}
+      access-key: ${S3_ACCESS_KEY:seezeit-backend}
+      secret-key: ${S3_SECRET_KEY}

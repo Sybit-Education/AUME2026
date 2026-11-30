@@ -1,0 +1,147 @@
+.checklist-area {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Bereichskopf: ein Grün für alle Bereiche, Icon-Kachel und Überschrift */
+.st-wrap .checklist-area > h3,
+.checklist-area > h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--area-head);
+  color: var(--area-head-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.checklist-criterion {
+  margin: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.checklist-criterion:last-child {
+  border-bottom: 0;
+}
+
+.checklist-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Kriterium: 15px, halbfett */
+.checklist-toggle b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.checklist-toggle:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Grüner Pfeil in einem 34 × 34-Feld */
+.checklist-chevron {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--area-head);
+  color: var(--primary-dark);
+  transition: transform .18s ease;
+}
+
+.checklist-criterion.open .checklist-chevron {
+  transform: rotate(180deg);
+}
+
+/* Zusatztext */
+.st-wrap .checklist-explanation,
+.checklist-explanation {
+  margin: -2px 0 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.checklist-explanation b {
+  color: var(--text-2);
+}
+
+.checklist-hint {
+  margin: 4px 2px 0;
+}
+
+/* Selbstcheck (US-84) */
+.self-check h3 {
+  margin: 0 0 6px;
+}
+
+.st-wrap .self-check-bar {
+  height: 10px;
+  margin: 12px 0 6px;
+}
+
+.self-check-bar i {
+  transition: width .2s ease;
+}
+
+.self-check-count {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.self-check-actions {
+  justify-content: space-between;
+}
+
+.checklist-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.checklist-head .checklist-toggle {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Checkbox mit 44px Trefferfläche links vom Kriterium */
+.self-check-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  cursor: pointer;
+}
+
+.self-check-box input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.checklist-criterion.done .checklist-toggle b {
+  color: var(--muted);
+}
