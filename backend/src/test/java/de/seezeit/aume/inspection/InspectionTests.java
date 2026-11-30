@@ -121,24 +121,24 @@ class InspectionTests {
         announced.setWindowEnd(LocalTime.of(16, 0));
         announced.setAnnouncedAt(Instant.now());
         periods.save(announced);
-        var waiting = inspections.save(new InspectionEntity(flats.save(new FlatEntity(sonne, "S-03", 2)), proposed));
-        inspections.save(new InspectionEntity(flats.save(new FlatEntity(sonne, "S-04", 2)), announced));
+        var waiting = inspections.save(new InspectionEntity(flats.save(new FlatEntity(sonne, "T-03", 2)), proposed));
+        inspections.save(new InspectionEntity(flats.save(new FlatEntity(sonne, "T-04", 2)), announced));
+        inspections.save(new InspectionEntity(flats.save(new FlatEntity(sonne, "T-00", 2)), null));
 
         var session = login("caretaker");
-        // S-01 und S-02 haben keinen Zeitraum und bleiben sichtbar, S-03 wartet noch auf die Ankündigung.
+        // S-01 und S-02 sind angekündigt, T-03 wartet noch, T-00 hat keinen Zeitraum.
         mvc.perform(get("/api/inspections").with(session))
-            .andExpect(jsonPath("$.page.totalElements").value(3))
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-03')]").isEmpty())
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-04')].startsOn").value("2027-01-03"))
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-04')].endsOn").value("2027-01-05"))
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-04')].residenceName").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-04')].windowStart").value("09:00:00"))
-            // Ohne Zeitraum ganz unten
-            .andExpect(jsonPath("$.content[2].flatLabel").value("S-02"))
-            .andExpect(jsonPath("$.content[2].startsOn").isEmpty());
+            .andExpect(jsonPath("$.page.totalElements").value(4))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-03')]").isEmpty())
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-04')].startsOn").value("2027-01-03"))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-04')].endsOn").value("2027-01-05"))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-04')].residenceName").value("Sonnenbühl West I"))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-04')].windowStart").value("09:00:00"))
+            .andExpect(jsonPath("$.content[3].flatLabel").value("T-00"))
+            .andExpect(jsonPath("$.content[3].startsOn").isEmpty());
 
         // Vor Beginn des Zeitraums lässt sich die angekündigte Kontrolle noch nicht starten.
-        var future = inspections.findAll().stream().filter(i -> i.getFlat().getLabel().equals("S-04")).findFirst().orElseThrow();
+        var future = inspections.findAll().stream().filter(i -> i.getFlat().getLabel().equals("T-04")).findFirst().orElseThrow();
         mvc.perform(post("/api/inspections/" + future.getId() + "/start").with(session).with(csrf()))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("period_not_started"));
@@ -147,8 +147,8 @@ class InspectionTests {
         waiting.setStatus(InspectionEntity.Status.DRAFT);
         inspections.saveAndFlush(waiting);
         mvc.perform(get("/api/inspections").with(session))
-            .andExpect(jsonPath("$.page.totalElements").value(4))
-            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-03')].status").value("DRAFT"));
+            .andExpect(jsonPath("$.page.totalElements").value(5))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'T-03')].status").value("DRAFT"));
     }
 
     @Test
@@ -218,9 +218,9 @@ class InspectionTests {
     void sampleDataIsIdempotent() {
         sampleData.run();
         assertThat(versions.count()).isEqualTo(1);
-        // 5 aus InspectionSampleData, 2 aus dem Beispiel-Gegenvorschlag in InspectionPlanningSampleData,
-        // 1 veröffentlichte Erstkontrolle aus StudentSampleData (US-38), 1 geplante in Petershausen (US-03)
-        assertThat(inspections.count()).isEqualTo(9);
+        // 5 aus InspectionSampleData, 2 aus dem Gegenvorschlag in Europahaus, 1 Anfrage S-03,
+        // 1 bestandene S-02, 1 geplante in Petershausen (US-03)
+        assertThat(inspections.count()).isEqualTo(10);
     }
 
     private Integer startAndFirstCriterion(RequestPostProcessor session, Long id) throws Exception {

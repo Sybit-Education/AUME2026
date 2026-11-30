@@ -23,7 +23,7 @@ import de.seezeit.aume.user.UserEntity;
 import de.seezeit.aume.user.UserRepository;
 
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(1)
 public class SampleData implements CommandLineRunner {
     private static final Map<String, String> KEYCLOAK_SUBJECTS = Map.of(
@@ -56,14 +56,16 @@ public class SampleData implements CommandLineRunner {
         ResidenceMasterData.ensure(residences);
         var sonne = residence("Sonnenbühl West I");
         var petershausen = residence("Petershausen");
-        var egg = residence("Egg");
+        var europahaus = residence("Europahaus");
+        var petershauser = residence("Petershauser Straße");
 
-        var caretaker = user("caretaker", "Objektbetreuung", "CARETAKER", sonne);
+        var caretaker = user("caretaker", "Objektbetreuer", "CARETAKER", sonne);
         user("student", "Studierende", "STUDENT", sonne);
+        user("student2", "Studierende S-02", "STUDENT", sonne);
+        user("student3", "Studierende Europahaus", "STUDENT", europahaus);
         var clerk = user("clerk", "Sachbearbeitung", "CLERK", sonne);
-        // Weitere Personen nur als Stammdaten; die Mock-Anmeldung kennt nur die drei Kennungen oben.
-        var caretaker2 = user("caretaker2", "Objektbetreuung Petershausen", "CARETAKER", petershausen);
-        var caretaker3 = user("caretaker3", "Objektbetreuung Egg", "CARETAKER", egg);
+        // Weitere Person nur als Stammdaten; die Mock-Anmeldung kennt diese Kennung nicht.
+        var caretaker2 = user("caretaker2", "Objektbetreuer (Vertretung)", "CARETAKER", petershausen);
         var clerk2 = user("clerk2", "Sachbearbeitung Petershausen", "CLERK", petershausen);
 
         flat(sonne, "S-01", 4);
@@ -73,19 +75,22 @@ public class SampleData implements CommandLineRunner {
         flat(petershausen, "3.08", 4);
         flat(petershausen, "3.09", 5);
         flat(petershausen, "3.10", 3);
-        flat(egg, "E-12", 3);
-        flat(egg, "E-14", 4);
+        flat(europahaus, "E-12", 3);
+        flat(europahaus, "E-14", 4);
+        flat(petershauser, "P-01", 3);
+        flat(petershauser, "P-02", 3);
 
         assign(sonne, StaffKind.CARETAKER, caretaker);
         assign(sonne, StaffKind.DEPUTY, caretaker2);
         assign(petershausen, StaffKind.CARETAKER, caretaker2);
-        assign(petershausen, StaffKind.DEPUTY, caretaker3);
-        // Egg hat bewusst keine Vertretung: Die Vertretung darf leer sein.
-        assign(egg, StaffKind.CARETAKER, caretaker3);
+        // Europahaus hat bewusst keine Vertretung: Die Vertretung darf leer sein.
+        assign(europahaus, StaffKind.CARETAKER, caretaker2);
+        assign(petershauser, StaffKind.CARETAKER, caretaker);
 
-        // Die Mock-Sachbearbeitung sieht Sonnenbühl West I und Egg, aber nicht Petershausen.
+        // Die Mock-Sachbearbeitung sieht Sonnenbühl West I, Europahaus und Petershauser Straße, aber nicht Petershausen.
         assign(sonne, StaffKind.CLERK, clerk);
-        assign(egg, StaffKind.CLERK, clerk);
+        assign(europahaus, StaffKind.CLERK, clerk);
+        assign(petershauser, StaffKind.CLERK, clerk);
         assign(petershausen, StaffKind.CLERK, clerk2);
     }
 

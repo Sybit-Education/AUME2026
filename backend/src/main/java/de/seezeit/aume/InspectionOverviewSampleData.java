@@ -19,11 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Hängt nur bereits abgeschlossene Erstkontrollen in Sonnenbühl West I an einen vergangenen
  * Zeitraum, damit die Übersicht eine letzte abgeschlossene Runde zeigen kann. Status und sonstige
- * Testdaten anderer Features bleiben unverändert. Egg behält den Gegenvorschlag aus
+ * Testdaten anderer Features bleiben unverändert. Europahaus behält den Gegenvorschlag aus
  * {@link InspectionPlanningSampleData}.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(5)
 public class InspectionOverviewSampleData implements CommandLineRunner {
     private final ResidenceRepository residences;

@@ -33,6 +33,11 @@ spring:
 
 # Arbeitsverzeichnis ist backend/, deshalb liegt devdata/ im Repository-Root.
 aume:
+  auth:
+    jwt:
+      issuer-uri: ${OIDC_ISSUER_URI:${KEYCLOAK_ISSUER_URI}}
+      audience: ${OIDC_AUDIENCE:${KEYCLOAK_AUDIENCE}}
+      jwk-set-uri: ${OIDC_JWK_SET_URI:${KEYCLOAK_JWK_SET_URI}}
   storage:
     location: ${user.dir}/../devdata/uploads
 

@@ -3,4 +3,4 @@ spring:
     url: jdbc:h2:file:${user.dir}/../devdata/db/aume;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create-drop

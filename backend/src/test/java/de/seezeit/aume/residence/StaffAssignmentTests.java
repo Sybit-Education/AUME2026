@@ -37,35 +37,37 @@ class StaffAssignmentTests {
     @Test
     void clerkReplacesCaretakerAndDeputy() throws Exception {
         var session = login("clerk");
-        // Sonne: bisher caretaker + caretaker2
-        assign(session, "Sonnenbühl West I", id("caretaker3"), id("caretaker2"))
+        // Sonne: bisher caretaker + caretaker2, jetzt vertauscht
+        assign(session, "Sonnenbühl West I", id("caretaker2"), id("caretaker"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.flats").value(contains("S-01", "S-02")))
-            .andExpect(jsonPath("$.caretaker.name").value("Objektbetreuung Egg"))
-            .andExpect(jsonPath("$.deputy.name").value("Objektbetreuung Petershausen"));
+            .andExpect(jsonPath("$.flats").value(contains("S-01", "S-02", "S-03")))
+            .andExpect(jsonPath("$.caretaker.name").value("Objektbetreuer (Vertretung)"))
+            .andExpect(jsonPath("$.deputy.name").value("Objektbetreuer"));
         mvc.perform(get("/api/residences").with(session))
-            .andExpect(jsonPath("$.content[1].name").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.content[1].caretaker.id").value(id("caretaker3")))
-            .andExpect(jsonPath("$.content[1].deputy.id").value(id("caretaker2")));
+            .andExpect(jsonPath("$.content[2].name").value("Sonnenbühl West I"))
+            .andExpect(jsonPath("$.content[2].caretaker.id").value(id("caretaker2")))
+            .andExpect(jsonPath("$.content[2].deputy.id").value(id("caretaker")));
     }
 
     @Test
     void caretakerCanSeeAssignedResidencesWithRoleAndFlats() throws Exception {
         var petershausen = residences.findFirstByName("Petershausen").orElseThrow();
-        staff.delete(staff.findByResidenceIdAndKind(petershausen.getId(), StaffKind.DEPUTY).orElseThrow());
         staff.save(new StaffAssignmentEntity(users.findByUserKey("caretaker").orElseThrow(),
             petershausen, StaffKind.DEPUTY));
 
         mvc.perform(get("/api/residences/my-assignments").with(login("caretaker")).param("size", "100"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.page.totalElements").value(2))
+            .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.content[0].name").value("Petershausen"))
             .andExpect(jsonPath("$.content[0].kind").value("DEPUTY"))
             .andExpect(jsonPath("$.content[0].flats").value(contains("3.08", "3.09", "3.10", "4.12", "4.13")))
-            .andExpect(jsonPath("$.content[1].name").value("Sonnenbühl West I"))
+            .andExpect(jsonPath("$.content[1].name").value("Petershauser Straße"))
             .andExpect(jsonPath("$.content[1].kind").value("CARETAKER"))
-            .andExpect(jsonPath("$.content[1].flats").value(contains("S-01", "S-02")));
+            .andExpect(jsonPath("$.content[1].flats").value(contains("P-01", "P-02")))
+            .andExpect(jsonPath("$.content[2].name").value("Sonnenbühl West I"))
+            .andExpect(jsonPath("$.content[2].kind").value("CARETAKER"))
+            .andExpect(jsonPath("$.content[2].flats").value(contains("S-01", "S-02", "S-03")));
     }
 
     @Test
@@ -102,7 +104,7 @@ class StaffAssignmentTests {
             StaffKind.CLERK)).isTrue();
         // Weiterhin sichtbar und änderbar
         mvc.perform(get("/api/residences").with(session))
-            .andExpect(jsonPath("$.page.totalElements").value(2));
+            .andExpect(jsonPath("$.page.totalElements").value(3));
         assign(session, "Sonnenbühl West I", id("caretaker"), id("caretaker2")).andExpect(status().isOk());
     }
 
@@ -113,22 +115,21 @@ class StaffAssignmentTests {
         var petershausen = residenceId("Petershausen");
         assertThat(staff.findByResidenceIdAndKind(petershausen, StaffKind.CARETAKER).orElseThrow().getUser().getId())
             .isEqualTo(id("caretaker2"));
-        assertThat(staff.findByResidenceIdAndKind(petershausen, StaffKind.DEPUTY).orElseThrow().getUser().getId())
-            .isEqualTo(id("caretaker3"));
+        assertThat(staff.findByResidenceIdAndKind(petershausen, StaffKind.DEPUTY)).isEmpty();
     }
 
     @Test
     void deputyCanBeAddedWhereNoneExists() throws Exception {
         var session = login("clerk");
-        assign(session, "Egg", id("caretaker3"), id("caretaker"))
+        assign(session, "Europahaus", id("caretaker"), id("caretaker2"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.deputy.id").value(id("caretaker")));
+            .andExpect(jsonPath("$.deputy.id").value(id("caretaker2")));
     }
 
     @Test
     void caretakerAndDeputyMustBeDifferentPeopleAndNothingIsChanged() throws Exception {
         var session = login("clerk");
-        assign(session, "Sonnenbühl West I", id("caretaker3"), id("caretaker3"))
+        assign(session, "Sonnenbühl West I", id("caretaker"), id("caretaker"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(ResidenceService.DEPUTY_MUST_DIFFER));
         assertUnchangedSonne();
@@ -151,7 +152,7 @@ class StaffAssignmentTests {
         assign(session, "Sonnenbühl West I", other, id("caretaker2"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(ResidenceService.UNKNOWN_CARETAKER));
-        assign(session, "Sonnenbühl West I", id("caretaker3"), other)
+        assign(session, "Sonnenbühl West I", id("caretaker"), other)
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value(ResidenceService.UNKNOWN_CARETAKER));
         assertUnchangedSonne();
@@ -169,7 +170,7 @@ class StaffAssignmentTests {
     @CsvSource({"caretaker", "student"})
     void usersWithoutThePrivilegeCannotChangeOrListCaretakers(String key) throws Exception {
         var session = login(key);
-        assign(session, "Sonnenbühl West I", id("caretaker3"), null).andExpect(status().isForbidden());
+        assign(session, "Sonnenbühl West I", id("caretaker2"), null).andExpect(status().isForbidden());
         mvc.perform(get("/api/caretakers").with(session)).andExpect(status().isForbidden());
         assertUnchangedSonne();
     }
@@ -186,12 +187,11 @@ class StaffAssignmentTests {
         var session = login("clerk");
         mvc.perform(get("/api/caretakers").with(session))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.page.totalElements").value(3))
-            .andExpect(jsonPath("$.content[0].name").value("Objektbetreuung"))
-            .andExpect(jsonPath("$.content[1].name").value("Objektbetreuung Egg"))
-            .andExpect(jsonPath("$.content[2].name").value("Objektbetreuung Petershausen"))
+            .andExpect(jsonPath("$.page.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].name").value("Objektbetreuer"))
+            .andExpect(jsonPath("$.content[1].name").value("Objektbetreuer (Vertretung)"))
             .andExpect(jsonPath("$.content[0].userKey").doesNotExist());
-        mvc.perform(get("/api/caretakers").with(session).param("page", "1").param("size", "2"))
+        mvc.perform(get("/api/caretakers").with(session).param("page", "1").param("size", "1"))
             .andExpect(jsonPath("$.content.length()").value(1));
     }
 

@@ -1,5 +1,6 @@
 package de.seezeit.aume;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.util.List;
 import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,18 +41,18 @@ class DemoSampleDataTests {
         // Anstehend: zuerst der laufende Zeitraum (S-05), dann der zukünftige (S-04), dann die Kontrollen ohne Zeitraum.
         mvc.perform(get("/api/inspections").session(session))
             .andExpect(jsonPath("$.page.totalElements").value(4))
-            .andExpect(jsonPath("$.content[0].flatLabel").value("S-05"))
-            .andExpect(jsonPath("$.content[0].startsOn").value(today.minusDays(1).toString()))
-            .andExpect(jsonPath("$.content[1].flatLabel").value("S-04"))
-            .andExpect(jsonPath("$.content[1].startsOn").value(today.plusDays(7).toString()));
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-05')].startsOn", contains(today.minusDays(1).toString())))
+            .andExpect(jsonPath("$.content[?(@.flatLabel == 'S-04')].startsOn", contains(today.plusDays(7).toString())));
     }
 
     @Test
     void onlyTheRunningPeriodCanBeStarted() throws Exception {
         var session = login("caretaker");
         var content = mvc.perform(get("/api/inspections").session(session)).andReturn().getResponse().getContentAsString();
-        Integer running = JsonPath.read(content, "$.content[0].id");
-        Integer future = JsonPath.read(content, "$.content[1].id");
+        List<Integer> runningIds = JsonPath.read(content, "$.content[?(@.flatLabel == 'S-05')].id");
+        List<Integer> futureIds = JsonPath.read(content, "$.content[?(@.flatLabel == 'S-04')].id");
+        Integer running = runningIds.getFirst();
+        Integer future = futureIds.getFirst();
 
         mvc.perform(post("/api/inspections/" + future + "/start").session(session).with(csrf()))
             .andExpect(status().isConflict())

@@ -30,7 +30,7 @@ import de.seezeit.aume.user.UserRepository;
  * Läuft nach {@link SampleData}, das die Wohnanlagen und die WGs anlegt.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(2)
 public class InspectionSampleData implements CommandLineRunner {
     private record Criterion(String area, String title, String description) {}

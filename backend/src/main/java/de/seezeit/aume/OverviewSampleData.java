@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * über {@link #seed()} an.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(3)
 public class OverviewSampleData implements CommandLineRunner {
     private final EntityManager entities;

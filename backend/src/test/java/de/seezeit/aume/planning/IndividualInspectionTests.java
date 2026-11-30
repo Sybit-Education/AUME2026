@@ -61,8 +61,8 @@ class IndividualInspectionTests {
     @Test
     void optionsListTheFlatsOfEachResidence() throws Exception {
         mvc.perform(get(PATH + "/options").session(login("clerk")))
-            .andExpect(jsonPath("$.residences[1].flats[*].label").value(contains("S-01", "S-02")))
-            .andExpect(jsonPath("$.residences[1].flats[0].id").value(flat("S-01").intValue()));
+            .andExpect(jsonPath("$.residences[2].flats[*].label").value(contains("S-01", "S-02", "S-03")))
+            .andExpect(jsonPath("$.residences[2].flats[0].id").value(flat("S-01").intValue()));
     }
 
     @Test
@@ -79,7 +79,7 @@ class IndividualInspectionTests {
             .setParameter("id", id).getResultList()).containsExactly("S-02");
         // S-01 bleibt frei für eine weitere Kontrolle.
         mvc.perform(get(PATH + "/options").session(login("clerk")))
-            .andExpect(jsonPath("$.residences[1].flatsWithOpenInspection").value(contains("S-02")));
+            .andExpect(jsonPath("$.residences[2].flatsWithOpenInspection").value(contains("S-02")));
     }
 
     @Test
@@ -100,7 +100,7 @@ class IndividualInspectionTests {
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("flats_required"));
         individual("null", "\"SAMPLE\"")
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("flats_required"));
-        var egg = residences.findFirstByName("Egg").orElseThrow().getId();
+        var egg = residences.findFirstByName("Europahaus").orElseThrow().getId();
         var foreign = flats.findByResidenceIdAndLabel(egg, "E-12").orElseThrow().getId();
         individual("[" + flat("S-01") + "," + foreign + "]", "\"SAMPLE\"")
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("unknown_flat"));

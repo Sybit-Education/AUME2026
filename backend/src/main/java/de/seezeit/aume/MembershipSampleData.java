@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Single-use test codes for the {@code dev} profile. */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(3)
 public class MembershipSampleData implements CommandLineRunner {
     private final InvitationRepository invitations;
@@ -35,17 +35,30 @@ public class MembershipSampleData implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        invite("WG-SONNE-1", "S-01");
-        invite("WG-SONNE-2", "S-01");
-        invite("WG-SONNE-3", "S-02");
+        invite("WG-SONNE-1", "Sonnenbühl West I", "S-01", "clerk");
+        invite("WG-SONNE-2", "Sonnenbühl West I", "S-01", "clerk");
+        invite("WG-SONNE-3", "Sonnenbühl West I", "S-02", "clerk");
+        invite("WG-SONNE-4", "Sonnenbühl West I", "S-02", "clerk");
+        invite("WG-EUROPA-1", "Europahaus", "E-12", "clerk");
+        invite("WG-EUROPA-2", "Europahaus", "E-14", "clerk");
     }
 
-    private void invite(String code, String label) {
+    /** Die Show-Codes bleiben nach einem Neustart einlösbar, auch wenn sie schon benutzt oder abgelaufen waren. */
+    private void invite(String code, String residenceName, String label, String createdByKey) {
         var hash = MembershipService.hash(code);
-        if (invitations.existsByTokenHash(hash)) return;
-        var residence = residences.findFirstByName("Sonnenbühl West I").orElseThrow();
+        var expiresAt = Instant.now().plus(Duration.ofDays(30));
+        var existing = invitations.findByTokenHash(hash);
+        if (existing.isPresent()) {
+            var invitation = existing.get();
+            invitation.setExpiresAt(expiresAt);
+            invitation.setUsedAt(null);
+            invitation.setUsedBy(null);
+            invitation.setRevokedAt(null);
+            return;
+        }
+        var residence = residences.findFirstByName(residenceName).orElseThrow();
         var flat = flats.findByResidenceIdAndLabel(residence.getId(), label).orElseThrow();
-        var clerk = users.findByUserKey("clerk").orElseThrow();
-        invitations.save(new InvitationEntity(flat, hash, Instant.now().plus(Duration.ofDays(30)), clerk));
+        var createdBy = users.findByUserKey(createdByKey).orElseThrow();
+        invitations.save(new InvitationEntity(flat, hash, expiresAt, createdBy));
     }
 }

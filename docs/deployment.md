@@ -15,13 +15,60 @@ Frontend und Backend werden als Images veröffentlicht. Die VMs ziehen sie mit [
 | --- | --- |
 | Merge nach `develop` | `develop` |
 | Merge nach `staging` | `staging` |
-| GitHub Release `v*` (kein Pre-Release) | Versionstag, zum Beispiel `v1.2.0`, und `latest` |
-| Pre-Release `v*` | nur der Versionstag |
 | Push nach `main` | nichts |
+| Pre-Release `v*` | nur der Versionstag |
+| GitHub Release `v*` (kein Pre-Release) | Versionstag, zum Beispiel `v1.2.0`, und `latest` |
 
 `develop`, `staging` und `main` verlangen einen Merge Request mit grünem Check `CI`. Ein roter Test wird nicht veröffentlicht. `latest` ist nur der Alias des aktuellen Release. Die Produktion hängt nicht daran.
 
 [`.github/workflows/rebuild-release.yml`](../.github/workflows/rebuild-release.yml) baut montags um 04:00 UTC zwei Stände neu. Das neueste veröffentlichte `v*`-Release, das kein Pre-Release ist, wird erneut gebaut und auf denselben Versionstag plus `latest` geschoben. Der Git-Tag bleibt liegen. Zusätzlich wird der Branch `staging` gebaut und auf den Tag `staging` geschoben. `develop` bleibt außen vor. Fehlt ein Release oder der Branch, endet dieser Teil erfolgreich. Der Zeitplan läuft erst, wenn die Datei auf `main` liegt. Manuell starten geht über *Run workflow*.
+
+Ein Feature läuft über die drei Branches. Feature-Teams mergen nach `develop`. Das Integrationsteam merged bei Feature Freeze nach `staging` und nach der Abnahme durch die POs nach `main` und auf das Prod-Deployment.
+
+```mermaid
+flowchart LR
+  feature["Feature-Branch"]
+
+  subgraph devCol [" "]
+    direction TB
+    develop["branch<br/>develop"]
+    devImg["neues Image :develop<br/>gebaut und deployed"]
+    develop --> devImg
+  end
+
+  subgraph stgCol [" "]
+    direction TB
+    staging["branch<br/>staging"]
+    stgImg["neues Image :staging<br/>gebaut und deployed"]
+    staging --> stgImg
+  end
+
+  subgraph mainCol [" "]
+    direction TB
+    mainBranch["branch<br/>main"]
+  end
+
+  subgraph prodCol [" "]
+    direction TB
+    prod["Release-Tag"]
+    prodImg["neues Image v*<br/>gebaut"]
+    prodDeploy["deploy nach Prod<br/>nach Anpassung des Tags"]
+    prod --> prodImg
+    prodImg --> prodDeploy
+  end
+
+  feature -->|"Merge Request<br/>Feature-Teams"| develop
+  develop -->|"Merge bei Feature Freeze<br/>Integrationsteam"| staging
+  staging -->|"Abnahme durch die POs<br/>danach Merge<br/>Integrationsteam"| mainBranch
+  mainBranch -->|"Integrationsteam"| prod
+
+  style devCol fill:transparent,stroke:transparent
+  style stgCol fill:transparent,stroke:transparent
+  style mainCol fill:transparent,stroke:transparent
+  style prodCol fill:transparent,stroke:transparent
+```
+
+Der Merge nach `develop` veröffentlicht das Image `:develop`. Die Test-VM zieht es. Der Merge nach `staging` veröffentlicht `:staging`. Dort nehmen die POs ab. Der Merge nach `main` veröffentlicht kein Image. Das Prod-Deployment ist danach das Release `v*`, gepinnt über `SEEZEIT_TAG` auf demselben Stack wie Staging.
 
 ## VM einrichten
 
@@ -87,7 +134,7 @@ Das Token gilt nur für dieses Repository, Berechtigung Contents: Read and write
 
 [`infrastructure/compose.develop.yaml`](../infrastructure/compose.develop.yaml) startet Frontend, Backend und `nickfedor/watchtower:1.24.2`. Das Backend läuft mit `SPRING_PROFILES_ACTIVE=dev`. Die Sample-Daten kommen aus diesem Profil. Die H2-Datei liegt auf der VM unter `devdata/db`. Der Backend-Container löscht sie bei jedem Start, damit ein neu gezogenes Image seine Sample-Daten neu anlegt. Der lokale Dev-Server mit `./mvnw` lässt die eigene Datei stehen. Keycloak, PostgreSQL und SeaweedFS laufen hier nicht. Anhänge bleiben im gemounteten Verzeichnis `devdata/uploads`. Die Anmeldung ist der Dev-Login.
 
-Prüfung: `http://<vm>/` und `http://<vm>/api/auth/config`. Die Config-Antwort ist `{"mode":"dev"}`. Anmeldung über das Dropdown als `student`, `caretaker`, `caretaker2` oder `clerk`.
+Prüfung: `http://<vm>/` und `http://<vm>/api/auth/config`. Die Config-Antwort ist `{"mode":"dev"}`. Anmeldung über das Dropdown als `student`, `student2`, `caretaker`, `caretaker2` oder `clerk`.
 
 Image-Updates stehen unter [Updates](#updates). Eine Änderung an der Compose-Datei braucht auf der VM `git pull` und dasselbe `up -d`. Sofort ziehen:
 
@@ -126,7 +173,7 @@ Der Prozess bleibt im Vordergrund. Beim Beenden der Shell hält Compose die Cont
 
 ## Staging und Produktion
 
-Beide VMs nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml). Der Stack umfasst PostgreSQL, SeaweedFS mit privatem Datenvolume, Keycloak und Watchtower. Der Initialisierungsdienst erzeugt den Zugang zur Anhangsablage vor dem Start von SeaweedFS. Es gibt keine Sample-WGs und keinen Dev-Login. Angelegt werden die vier Testnutzer `student`, `clerk`, `caretaker` und `caretaker2`, dazu die fünf öffentlichen Wohnanlagen Sonnenbühl West I, Sonnenbühl West II, Sonnenbühl Ost Hochhaus, Sonnenbühl Ost Gruppenhäuser und Jungerhalde. Die Testnutzer hängen an Sonnenbühl West I. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Das Frontend-Image ist Caddy. Es liefert die Oberfläche aus und leitet `/api/` an das Backend. Auf Staging und Produktion sind nur Port 80 und 443 offen. Dort geht nur `/realms/seezeit/` an Keycloak, also der Token-Endpunkt des Logins. `/admin`, andere Realms, `/resources` und `/js` sind von außen nicht erreichbar. Der Browser bleibt auf derselben Herkunft. Port 80 leitet nicht auf 443 um. Die Develop-VM veröffentlicht nur Port 80. Der lokale Build veröffentlicht den Frontend-Port aus `SEEZEIT_HTTP_PORT` und Keycloak weiter auf 8081.
+Beide VMs nutzen [`infrastructure/compose.prod.yaml`](../infrastructure/compose.prod.yaml). Der Stack umfasst PostgreSQL, SeaweedFS mit privatem Datenvolume, Keycloak und Watchtower. Der Initialisierungsdienst erzeugt den Zugang zur Anhangsablage vor dem Start von SeaweedFS. Es gibt keinen Dev-Login. Dieselben Sample-Daten wie lokal legt das Profil `prod` an, einschließlich der WGs und Kontrollen. Keycloak-Anmeldenamen sind `student`, `sachbearbeiter`, `objektbetreuer` und `objektbetreuer2`. Die Datenbank veröffentlicht keinen Port. Das Frontend-Image ist Caddy. Es liefert die Oberfläche aus und leitet `/api/` an das Backend. Auf Staging und Produktion sind nur Port 80 und 443 offen. Dort geht nur `/realms/seezeit/` an Keycloak, also der Token-Endpunkt des Logins. `/admin`, andere Realms, `/resources` und `/js` sind von außen nicht erreichbar. Der Browser bleibt auf derselben Herkunft. Port 80 leitet nicht auf 443 um. Die Develop-VM veröffentlicht nur Port 80. Der lokale Build veröffentlicht den Frontend-Port aus `SEEZEIT_HTTP_PORT` und Keycloak weiter auf 8081.
 
 ```mermaid
 flowchart LR
@@ -278,4 +325,21 @@ docker compose --env-file infrastructure/.env \
 
 Vor der Umstellung vorhandene Dateien aus der bisherigen lokalen Ablage oder einem MinIO-Teststack unter denselben UUID-Schlüsseln in den SeaweedFS-Bucket kopieren. Danach Bytes und PostgreSQL-Metadaten abgleichen. Die bisherige Ablage bis zur bestätigten Übernahme behalten.
 
+Ein Push nach `main` veröffentlicht kein Image. Ein GitHub-Release mit Tag `v*` veröffentlicht den Versionstag. Ein Pre-Release, also der RC, veröffentlicht nur diesen Tag und nicht `latest`. Die Produktion setzt `SEEZEIT_TAG` auf genau diesen Tag, zum Beispiel `v1.2.0-rc.1`, und `KEYCLOAK_URL` auf `http://seezeit-portal.in.htwg-konstanz.de`. Watchtower zieht einen neuen Digest desselben Tags, wechselt den Tag aber nicht. Der Sprung von `v1.2.0-rc.1` auf `v1.2.0` ist eine Änderung von `SEEZEIT_TAG` in `infrastructure/.env` und ein erneutes `up -d`. Der wöchentliche Rebuild baut nur das neueste Release, das kein Pre-Release ist. Ein RC bleibt deshalb auf dem Digest, mit dem er veröffentlicht wurde.
+
+### Anderen Token-Aussteller anbinden
+
+Das Backend prüft die Signatur von JWT-Access-Tokens über einen JWKS-Endpunkt sowie Issuer, Audience und Gültigkeitszeit. Keycloak bleibt der Standard für die Browser-Anmeldung im Rahmen von [ADR-0006](architektur/adr/0006-centralize-authentication-and-enforce-scoped-authorization.md).
+
+Für einen anderen Aussteller alle drei Werte in `infrastructure/.env` setzen oder beim direkten Backend-Start als Umgebungsvariablen übergeben.
+
+```dotenv
+OIDC_ISSUER_URI=https://login.example.org/tenant
+OIDC_AUDIENCE=seezeit-api
+OIDC_JWK_SET_URI=https://login.example.org/tenant/jwks
+```
+
+Der Issuer muss exakt dem `iss`-Claim entsprechen und die Audience im `aud`-Claim stehen. Der JWKS-Endpunkt muss vom Backend aus erreichbar sein und den öffentlichen RS256-Signaturschlüssel liefern. Nach dem Neustart akzeptiert das Backend den neu konfigurierten Issuer. Fehlt ein `OIDC_*`-Wert, greift der entsprechende bestehende `KEYCLOAK_*`-Wert.
+
+Zum Prüfen einen Access-Token des neuen Ausstellers als `Authorization: Bearer …` an `GET /api/me` senden. Der Nutzer muss mit seinem Paar aus `iss` und `sub` in der Anwendungsdatenbank verknüpft sein. Die Rollen kommen aus der Datenbank. Die drei Variablen konfigurieren die API-Prüfung. Der Browser-Login verwendet weiterhin seine separaten Keycloak-Einstellungen. In `dev` steht der Mock-Login ohne externen Anbieter bereit.
 PostgreSQL, `seaweed-data` und `attachment-secret` als zusammengehörigen Datenstand sichern und wiederherstellen. `docker compose down` behält die Volumes. `down -v` löscht sie. Objekt- und Datenbankoperationen bilden keine gemeinsame Transaktion; eine fehlgeschlagene Metadatenspeicherung versucht, das neu geschriebene Objekt zu löschen. Bei Ausfällen oder späterem Transaktions-Rollback können verwaiste Objekte entstehen und müssen bei der Betriebsplanung berücksichtigt werden. Ein Umbenennen oder Leeren des Buckets ersetzt keine Datenmigration.

@@ -92,11 +92,12 @@ class ApplicationTests {
         mvc.perform(get("/api/residences").with(session).param("size", "2"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.page.size").value(2))
-            .andExpect(jsonPath("$.page.totalElements").value(1))
-            .andExpect(jsonPath("$.content[0].name").value("Sonnenbühl West I"));
+            .andExpect(jsonPath("$.page.totalElements").value(2))
+            .andExpect(jsonPath("$.content[0].name").value("Petershauser Straße"))
+            .andExpect(jsonPath("$.content[1].name").value("Sonnenbühl West I"));
         mvc.perform(get("/api/greeting").with(session)).andExpect(status().isForbidden());
         mvc.perform(get("/api/residences").with(session).param("page", "1").param("size", "1"))
-            .andExpect(jsonPath("$.content").isEmpty());
+            .andExpect(jsonPath("$.content[0].name").value("Sonnenbühl West I"));
     }
 
     @Test
@@ -105,21 +106,25 @@ class ApplicationTests {
         var session = login("clerk");
         mvc.perform(get("/api/residences").with(session))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.page.totalElements").value(2))
-            .andExpect(jsonPath("$.content[0].name").value("Egg"))
+            .andExpect(jsonPath("$.page.totalElements").value(3))
+            .andExpect(jsonPath("$.content[0].name").value("Europahaus"))
             .andExpect(jsonPath("$.content[0].flats").value(org.hamcrest.Matchers.contains("E-12", "E-14")))
-            .andExpect(jsonPath("$.content[0].caretaker.name").value("Objektbetreuung Egg"))
+            .andExpect(jsonPath("$.content[0].caretaker.name").value("Objektbetreuer (Vertretung)"))
             .andExpect(jsonPath("$.content[0].deputy").value(org.hamcrest.Matchers.nullValue()))
-            .andExpect(jsonPath("$.content[1].name").value("Sonnenbühl West I"))
-            .andExpect(jsonPath("$.content[1].flats").value(org.hamcrest.Matchers.contains("S-01", "S-02")))
-            .andExpect(jsonPath("$.content[1].caretaker.name").value("Objektbetreuung"))
-            .andExpect(jsonPath("$.content[1].deputy.name").value("Objektbetreuung Petershausen"))
+            .andExpect(jsonPath("$.content[1].name").value("Petershauser Straße"))
+            .andExpect(jsonPath("$.content[1].flats").value(org.hamcrest.Matchers.contains("P-01", "P-02")))
+            .andExpect(jsonPath("$.content[1].caretaker.name").value("Objektbetreuer"))
+            .andExpect(jsonPath("$.content[1].deputy").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.content[2].name").value("Sonnenbühl West I"))
+            .andExpect(jsonPath("$.content[2].flats").value(org.hamcrest.Matchers.contains("S-01", "S-02", "S-03")))
+            .andExpect(jsonPath("$.content[2].caretaker.name").value("Objektbetreuer"))
+            .andExpect(jsonPath("$.content[2].deputy.name").value("Objektbetreuer (Vertretung)"))
             .andExpect(jsonPath("$.content[*].name").value(org.hamcrest.Matchers.not(
                 org.hamcrest.Matchers.hasItem("Petershausen"))));
         mvc.perform(get("/api/residences").with(session).param("page", "1").param("size", "1"))
-            .andExpect(jsonPath("$.page.totalElements").value(2))
+            .andExpect(jsonPath("$.page.totalElements").value(3))
             .andExpect(jsonPath("$.content.length()").value(1))
-            .andExpect(jsonPath("$.content[0].name").value("Sonnenbühl West I"));
+            .andExpect(jsonPath("$.content[0].name").value("Petershauser Straße"));
     }
 
     @Test
@@ -152,10 +157,10 @@ class ApplicationTests {
     void seedersAreIdempotent() {
         securityData.run();
         sampleData.run();
-        assertThat(users.count()).isEqualTo(6);
-        assertThat(residences.count()).isEqualTo(7);
-        assertThat(flats.count()).isEqualTo(9);
-        assertThat(staffAssignments.count()).isEqualTo(8);
+        assertThat(users.count()).isEqualTo(7);
+        assertThat(residences.count()).isEqualTo(8);
+        assertThat(flats.count()).isEqualTo(12);
+        assertThat(staffAssignments.count()).isEqualTo(9);
         assertThat(roles.count()).isEqualTo(3);
         assertThat(privileges.count()).isEqualTo(13);
     }
