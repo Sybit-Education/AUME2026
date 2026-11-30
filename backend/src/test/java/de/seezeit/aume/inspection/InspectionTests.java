@@ -219,7 +219,7 @@ class InspectionTests {
         sampleData.run();
         assertThat(versions.count()).isEqualTo(1);
         // 5 aus InspectionSampleData, 2 aus dem Gegenvorschlag in Europahaus, 1 Anfrage S-03,
-        // 1 bestandene S-02, 1 geplante in Petershausen (US-03)
+        // 1 bestandene S-02, 1 geplante in Petershauser Bahnhof (US-03)
         assertThat(inspections.count()).isEqualTo(10);
     }
 

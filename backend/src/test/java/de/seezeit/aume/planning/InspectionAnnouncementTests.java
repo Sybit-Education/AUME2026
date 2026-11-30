@@ -208,7 +208,7 @@ class InspectionAnnouncementTests {
 
     @Test
     void foreignPeriodsAreNotAccessible() throws Exception {
-        var petershausen = residences.findFirstByName("Petershausen").orElseThrow();
+        var petershausen = residences.findFirstByName("Petershauser Bahnhof").orElseThrow();
         var foreign = new InspectionPeriodEntity(petershausen, day(10), day(12),
             users.findByUserKey("clerk2").orElseThrow());
         foreign.setStatus(InspectionPeriodEntity.Status.AGREED);

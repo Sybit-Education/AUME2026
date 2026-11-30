@@ -52,14 +52,14 @@ class StaffAssignmentTests {
 
     @Test
     void caretakerCanSeeAssignedResidencesWithRoleAndFlats() throws Exception {
-        var petershausen = residences.findFirstByName("Petershausen").orElseThrow();
+        var petershausen = residences.findFirstByName("Petershauser Bahnhof").orElseThrow();
         staff.save(new StaffAssignmentEntity(users.findByUserKey("caretaker").orElseThrow(),
             petershausen, StaffKind.DEPUTY));
 
         mvc.perform(get("/api/residences/my-assignments").with(login("caretaker")).param("size", "100"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.page.totalElements").value(3))
-            .andExpect(jsonPath("$.content[0].name").value("Petershausen"))
+            .andExpect(jsonPath("$.content[0].name").value("Petershauser Bahnhof"))
             .andExpect(jsonPath("$.content[0].kind").value("DEPUTY"))
             .andExpect(jsonPath("$.content[0].flats").value(contains("3.08", "3.09", "3.10", "4.12", "4.13")))
             .andExpect(jsonPath("$.content[1].name").value("Petershauser Straße"))
@@ -111,8 +111,8 @@ class StaffAssignmentTests {
     @Test
     void clerkCannotChangeAResidenceThatIsNotAssignedToThem() throws Exception {
         var session = login("clerk");
-        assign(session, "Petershausen", id("caretaker"), null).andExpect(status().isNotFound());
-        var petershausen = residenceId("Petershausen");
+        assign(session, "Petershauser Bahnhof", id("caretaker"), null).andExpect(status().isNotFound());
+        var petershausen = residenceId("Petershauser Bahnhof");
         assertThat(staff.findByResidenceIdAndKind(petershausen, StaffKind.CARETAKER).orElseThrow().getUser().getId())
             .isEqualTo(id("caretaker2"));
         assertThat(staff.findByResidenceIdAndKind(petershausen, StaffKind.DEPUTY)).isEmpty();

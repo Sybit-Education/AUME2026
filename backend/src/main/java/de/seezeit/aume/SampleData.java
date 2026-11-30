@@ -28,7 +28,10 @@ import de.seezeit.aume.user.UserRepository;
 public class SampleData implements CommandLineRunner {
     private static final Map<String, String> KEYCLOAK_SUBJECTS = Map.of(
         "student", "00000000-0000-4000-8000-000000000001",
+        "student2", "00000000-0000-4000-8000-000000000005",
+        "student3", "00000000-0000-4000-8000-000000000006",
         "clerk", "00000000-0000-4000-8000-000000000002",
+        "clerk2", "00000000-0000-4000-8000-000000000007",
         "caretaker", "00000000-0000-4000-8000-000000000003",
         "caretaker2", "00000000-0000-4000-8000-000000000004");
 
@@ -55,7 +58,7 @@ public class SampleData implements CommandLineRunner {
     public void run(String... args) {
         ResidenceMasterData.ensure(residences);
         var sonne = residence("Sonnenbühl West I");
-        var petershausen = residence("Petershausen");
+        var petershausen = residence("Petershauser Bahnhof");
         var europahaus = residence("Europahaus");
         var petershauser = residence("Petershauser Straße");
 
@@ -64,9 +67,9 @@ public class SampleData implements CommandLineRunner {
         user("student2", "Studierende S-02", "STUDENT", sonne);
         user("student3", "Studierende Europahaus", "STUDENT", europahaus);
         var clerk = user("clerk", "Sachbearbeitung", "CLERK", sonne);
-        // Weitere Person nur als Stammdaten; die Mock-Anmeldung kennt diese Kennung nicht.
         var caretaker2 = user("caretaker2", "Objektbetreuer (Vertretung)", "CARETAKER", petershausen);
-        var clerk2 = user("clerk2", "Sachbearbeitung Petershausen", "CLERK", petershausen);
+        // Kein Dev-Login. Keycloak-Anmeldename ist sachbearbeiter2.
+        var clerk2 = user("clerk2", "Sachbearbeitung Petershauser Bahnhof", "CLERK", petershausen);
 
         flat(sonne, "S-01", 4);
         flat(sonne, "S-02", 3);
@@ -87,7 +90,7 @@ public class SampleData implements CommandLineRunner {
         assign(europahaus, StaffKind.CARETAKER, caretaker2);
         assign(petershauser, StaffKind.CARETAKER, caretaker);
 
-        // Die Mock-Sachbearbeitung sieht Sonnenbühl West I, Europahaus und Petershauser Straße, aber nicht Petershausen.
+        // Die Mock-Sachbearbeitung sieht Sonnenbühl West I, Europahaus und Petershauser Straße, aber nicht Petershauser Bahnhof.
         assign(sonne, StaffKind.CLERK, clerk);
         assign(europahaus, StaffKind.CLERK, clerk);
         assign(petershauser, StaffKind.CLERK, clerk);

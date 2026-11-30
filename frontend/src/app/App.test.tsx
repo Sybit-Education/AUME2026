@@ -72,7 +72,7 @@ beforeEach(async () => {
     if (path === '/api/checklist') return Response.json(i18n.resolvedLanguage === 'en' ? checklistEn : checklistDe)
     if (path.startsWith('/api/residences/my-assignments?')) return Response.json({
       content: [
-        { id: 2, name: 'Petershausen', kind: 'DEPUTY', flats: ['4.12', '4.13'] },
+        { id: 2, name: 'Petershauser Bahnhof', kind: 'DEPUTY', flats: ['4.12', '4.13'] },
         { id: 1, name: 'Sonne', kind: 'CARETAKER', flats: ['S-01', 'S-02'] },
       ],
       page: { number: 0, size: 100, totalPages: 1, totalElements: 2 },
@@ -185,7 +185,7 @@ it('shows caretaker assignments, roles and shared flats on the profile', async (
   signedIn = { ...caretaker, privileges: [...caretaker.privileges, 'INSPECTION_PERFORM'] }
   mount('/profile')
   expect(await screen.findByRole('link', { name: 'Profil' })).toBeDefined()
-  await screen.findByText('Petershausen')
+  await screen.findByText('Petershauser Bahnhof')
   expectHtwgLegalLinks()
   const summary = screen.getByRole('group', { name: 'Profilübersicht' })
   expect(within(summary).getByText('2', { exact: true })).toBeDefined()
